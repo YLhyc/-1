@@ -665,14 +665,41 @@
 
     .vc-tip {
       font-family: var(--font-serif);
-      font-size: 14px;
-      line-height: 1.6;
+      font-size: 13.5px;
+      line-height: 1.55;
       color: var(--text-2);
       background: var(--surface);
       border: 0.5px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
+      max-height: 168px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
+
+    .vc-tip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .vc-tip-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    .vc-tip-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+      margin-top: 8px;
+    }
+
+    .lib-tip .vc-tip-list { gap: 2px; }
+    .lib-tip .vc-tip-dot { margin-top: 6px; width: 4px; height: 4px; }
 
     /* Utility & Rate Bars */
     .recite-utility {
@@ -955,7 +982,7 @@
         <div class="brand-group">
           <div class="brand-title">706 繁体识记</div>
           <div class="brand-sub" id="examCountdown">距初试 22 天 · 2026-12-19</div>
-          <button type="button" class="app-version" id="appVersionBadge">版本 2.3.0 · 检查更新…</button>
+          <button type="button" class="app-version" id="appVersionBadge">版本 2.4.0 · 检查更新…</button>
         </div>
         <div class="tool-btns">
           <button class="icon-btn" id="themeBtn" aria-label="切换日夜模式">
@@ -1242,7 +1269,7 @@
         { id: "n44", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "幟", simp: "帜", words: "旗幟", tip: "巾开头，旗帜。" },
         { id: "n45", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "鄰", simp: "邻", words: "鄰國", tip: "粦 + 阝（城邑），邻近邦国。" },
         { id: "n46", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "廟", simp: "庙", words: "宗廟", tip: "广 + 朝，宗庙。" },
-        { id: "n47", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "壇", simp: "坛", words: "築壇", tip: "左土为祭坛，左缶（罈）为瓦罐。" },
+        { id: "n47", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "壇", simp: "坛", words: "築壇", tip: "左“土”为祭坛；左“缶”（罈）为瓦罐。" },
         { id: "n48", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "觸", simp: "触", words: "觸犯", tip: "角 + 蜀，兽角抵触。" },
         { id: "n49", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "錄", simp: "录", words: "記錄", tip: "钅 + 录，记录。" },
         { id: "n50", deck: "today61", tag: "今日61 · 偏旁熟词", trad: "願", simp: "愿", words: "甘願", tip: "原 + 頁，心愿。" },
@@ -1310,7 +1337,7 @@
         { id: "p33", deck: "prev", tag: "前期盲区 · 盲测", trad: "恥", simp: "耻", words: "羞恥", tip: "耳 + 心，内心羞愧耳根发红。" },
         { id: "p34", deck: "prev", tag: "前期盲区 · 盲测", trad: "憐", simp: "怜", words: "哀憐", tip: "忄+ 粦，怜悯。" },
         { id: "p35", deck: "prev", tag: "前期盲区 · 盲测", trad: "顯", simp: "显", words: "顯赫", tip: "右“頁”，明显显赫。" },
-        { id: "p36", deck: "prev", tag: "前期盲区 · 盲测", trad: "雙 / 隻", simp: "双 / 只", words: "雙璧 / 隻身", tip: "下皆为“又”（手）：手抓两鸟（隹隹）=雙；抓一鸟=隻。" },
+        { id: "p36", deck: "prev", tag: "前期盲区 · 盲测", trad: "雙 / 隻", simp: "双 / 只", words: "雙璧 / 隻身", tip: "手抓两鸟（隹隹+又）= 雙；手抓一鸟（隹+又）= 隻。" },
         { id: "p37", deck: "prev", tag: "前期盲区 · 盲测", trad: "靈", simp: "灵", words: "神靈", tip: "雨 + 三口 + 巫，神灵灵验。" },
         { id: "p38", deck: "prev", tag: "前期盲区 · 盲测", trad: "徵", simp: "征", words: "徵召 / 徵驗", tip: "征召、证验、五声之徵作“徵”；征伐作“征”。" },
         { id: "p39", deck: "prev", tag: "前期盲区 · 盲测", trad: "嘗", simp: "尝", words: "未嘗", tip: "尚 + 旨，品尝，文言副词“曾经”。" },
@@ -3590,6 +3617,39 @@
 
       if (state.dark) document.documentElement.setAttribute('data-mode', 'dark');
 
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function splitTipClauses(tip) {
+        const s = String(tip || '').trim();
+        if (!s) return [];
+        const parts = [];
+        let cur = '';
+        let depth = 0;
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          if (ch === '（' || ch === '(') depth++;
+          else if ((ch === '）' || ch === ')') && depth > 0) depth--;
+          if (ch === '；' && depth === 0) {
+            if (cur.trim()) parts.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        if (cur.trim()) parts.push(cur.trim());
+        return parts;
+      }
+
+      function renderTipHtml(tip) {
+        const parts = splitTipClauses(tip);
+        if (parts.length <= 1) return escapeHtml(tip);
+        return '<div class="vc-tip-list">' + parts.map(p =>
+          `<div class="vc-tip-row"><span class="vc-tip-dot"></span><span>${escapeHtml(p)}</span></div>`
+        ).join('') + '</div>';
+      }
+
       function showToast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg;
@@ -3916,10 +3976,10 @@
 
         const tradEl = document.getElementById('vcTrad');
         tradEl.textContent = item.trad;
-        tradEl.style.fontSize = item.trad.length > 2 ? 'clamp(42px, 11vw, 60px)' : '';
+        tradEl.style.fontSize = item.trad.length > 2 ? 'clamp(38px, 10.5vw, 56px)' : '';
         document.getElementById('vcSimp').textContent = item.simp;
         document.getElementById('vcWords').textContent = item.words;
-        document.getElementById('vcTip').textContent = item.tip;
+        document.getElementById('vcTip').innerHTML = renderTipHtml(item.tip);
 
         const promptSub = phase1Prompt.querySelector('.vc-prompt-sub');
         promptSub.textContent = isPool
@@ -4306,7 +4366,7 @@
                 <span class="lib-words">${item.words}</span>
                 ${badgeHtml}
               </div>
-              <div class="lib-tip">${item.tip}</div>
+              <div class="lib-tip">${renderTipHtml(item.tip)}</div>
             </div>
             <button class="lib-act">${actLabel}</button>`;
           row.querySelector('.lib-act').addEventListener('click', () => {
@@ -4400,7 +4460,7 @@
       });
 
       // ── Version Display & Update Checker (Words Style) ──
-      const APP_VERSION = '2.3.0';
+      const APP_VERSION = '2.4.0';
       const versionBadge = document.getElementById('appVersionBadge');
 
       function compareVersions(a, b) {
