@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lit-timeline-20261129-095136';
+const CACHE_NAME = 'lit-timeline-20261129-134214';
 const ASSETS = [
   './',
   './index.html',

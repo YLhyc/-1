@@ -1560,3 +1560,180 @@ mark {
     font-size: 13px;
   }
 }
+
+
+/* ===== iOS 圆润大圆角与胶囊视觉体系（杜绝生硬矩形边框） ===== */
+
+/* 1. 全胶囊控件：分段切换器、图标按钮、标签、徽章、搜索框 */
+.subject-switch,
+.sub-tab,
+.icon-btn,
+.mini-toggle,
+.tier-tag,
+.meta-chip,
+.rel-badge,
+.anchor-tag,
+.sheet-ctrl-btn,
+.insp-action,
+.sec-hook,
+.rel-type-pill,
+.search-input,
+.pill-btn,
+.f-chip,
+.rel-tab,
+.focus-pill {
+  border-radius: 999px;
+}
+
+.subject-switch {
+  padding: 3px;
+  border-color: var(--border);
+  box-shadow: inset 0 1px 2px rgba(28, 27, 24, 0.04);
+}
+
+.sub-tab {
+  padding: 4px 13px;
+}
+
+.icon-btn {
+  padding: 0 11px;
+  box-shadow: 0 1px 3px rgba(28, 27, 24, 0.04);
+}
+
+.tier-tag,
+.meta-chip,
+.rel-badge,
+.anchor-tag,
+.sec-hook,
+.rel-type-pill {
+  padding: 2px 9px;
+}
+
+.search-input {
+  padding: 0 16px;
+}
+
+mark {
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+
+/* 2. iOS 鹅卵石大圆角卡片（柔和阴影 + 极细圆润边界，取消破坏弧线的直角竖条） */
+.mm-pill {
+  border-radius: 16px;
+  padding: 6px 10px;
+}
+
+.node-card {
+  border-radius: 20px;
+  padding: 13px 15px;
+  box-shadow: 0 2px 10px rgba(28, 27, 24, 0.04);
+}
+
+.node-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 4px 18px var(--accent-soft);
+}
+
+/* 用柔和整圈色边 + 微弱内晕替代生硬的 border-left 直角条 */
+.node-card.rel-up {
+  border-left: 0.5px solid var(--info);
+  border-color: color-mix(in srgb, var(--info) 58%, var(--border));
+  box-shadow: inset 0 0 0 1px var(--info-soft), 0 3px 12px var(--info-soft);
+}
+
+.node-card.rel-down {
+  border-left: 0.5px solid var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 58%, var(--border));
+  box-shadow: inset 0 0 0 1px var(--ok-soft), 0 3px 12px var(--ok-soft);
+}
+
+.node-card.rel-cmp {
+  border-left: 0.5px solid var(--purple);
+  border-color: color-mix(in srgb, var(--purple) 58%, var(--border));
+  box-shadow: inset 0 0 0 1px var(--purple-soft), 0 3px 12px var(--purple-soft);
+}
+
+.anchor-box {
+  border-radius: 18px;
+}
+
+.anchor-item {
+  border-radius: 14px;
+}
+
+.insp-box,
+.sec-card,
+.rel-card {
+  border-radius: 16px;
+}
+
+.insp-li {
+  border-radius: 14px;
+}
+
+.insp-li.role-li {
+  border-left: 0.5px solid var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+}
+
+.theory-card {
+  border-radius: 18px;
+}
+
+.quiz-on .quiz-maskable:not(.revealed) {
+  border-radius: 12px;
+}
+
+/* 3. iOS 26 风格悬浮液态胶囊底栏（iPhone） */
+.mobile-dock {
+  left: 12px;
+  right: 12px;
+  bottom: calc(8px + var(--safe-bottom));
+  height: var(--dock-h);
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 0.5px solid var(--border-strong);
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 8px 26px rgba(28, 27, 24, 0.12);
+}
+
+.dock-btn {
+  border-radius: 999px;
+}
+
+.dock-btn.active {
+  background: var(--accent-soft);
+}
+
+.timeline-pane {
+  padding-bottom: calc(var(--dock-h) + var(--safe-bottom) + 34px);
+}
+
+/* 4. iOS 大圆角底部抽屉与居中弹窗 */
+.inspector-pane {
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+}
+
+.drawer-modal {
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+}
+
+@media (min-width: 820px) {
+  .inspector-pane {
+    border-radius: 22px;
+    margin: 10px 12px 12px 0;
+    border: 0.5px solid var(--border);
+    background: var(--card);
+    box-shadow: 0 4px 20px rgba(28, 27, 24, 0.05);
+  }
+
+  .drawer-modal {
+    border-radius: 26px;
+  }
+}

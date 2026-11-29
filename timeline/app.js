@@ -546,7 +546,7 @@
       const meta = getEdgeMeta(sub, p.item.edge);
       parts.push(`
         <g class="ego-node" data-ego-id="${esc(p.item.otherId)}" style="cursor:pointer;">
-          <rect x="${p.x}" y="${p.y}" width="${cardW}" height="${cardH}" rx="9" fill="var(--card)" stroke="${meta.color}" stroke-width="1.2" ${dashed ? 'stroke-dasharray="4 2"' : ''}/>
+          <rect x="${p.x}" y="${p.y}" width="${cardW}" height="${cardH}" rx="20" fill="var(--card)" stroke="${meta.color}" stroke-width="1.2" ${dashed ? 'stroke-dasharray="4 2"' : ''}/>
           <text x="${p.x + 9}" y="${p.y + 18}" font-size="12" font-weight="600" fill="var(--text)">${esc(truncate(d.title, 10))}</text>
           <text x="${p.x + 9}" y="${p.y + 34}" font-size="10" fill="${meta.color}">${esc(meta.label)} · ${esc(truncate(d.era, 8))}</text>
         </g>`);
@@ -559,7 +559,7 @@
     // 中心当前节点
     parts.push(`
       <g>
-        <rect x="${curX}" y="${curY}" width="${curW}" height="${curH}" rx="11" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="${curX}" y="${curY}" width="${curW}" height="${curH}" rx="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
         <text x="${W / 2}" y="${curY + 21}" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--text)">${esc(truncate(curDisp.title, 14))}</text>
         <text x="${W / 2}" y="${curY + 38}" text-anchor="middle" font-size="10.5" fill="var(--accent)">当前中心 · ${esc(curDisp.era)}</text>
       </g>`);
@@ -622,7 +622,7 @@
       const meta = getEdgeMeta(sub, p.item.edge);
       parts.push(`
         <g class="ego-node" data-ego-id="${esc(p.item.otherId)}" style="cursor:pointer;">
-          <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="9" fill="var(--card)" stroke="${meta.color}" stroke-width="1.2" ${dashed ? 'stroke-dasharray="4 2"' : ''}/>
+          <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="19" fill="var(--card)" stroke="${meta.color}" stroke-width="1.2" ${dashed ? 'stroke-dasharray="4 2"' : ''}/>
           <text x="${p.x + 10}" y="${p.y + 18}" font-size="12" font-weight="600" fill="var(--text)">${esc(truncate(d.title, 13))}</text>
           <text x="${p.x + 10}" y="${p.y + 33}" font-size="10" fill="${meta.color}">${esc(meta.label)} · ${esc(truncate(d.era, 10))}</text>
         </g>`);
@@ -646,7 +646,7 @@
     const curDisp = getNodeDisplay(sub, cur.id);
     parts.push(`
       <g>
-        <rect x="${midX}" y="${midY}" width="${nodeW}" height="${nodeH + 4}" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="${midX}" y="${midY}" width="${nodeW}" height="${nodeH + 4}" rx="21" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
         <text x="${W / 2}" y="${midY + 20}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">${esc(truncate(curDisp.title, 12))}</text>
         <text x="${W / 2}" y="${midY + 36}" text-anchor="middle" font-size="10.5" fill="var(--accent)">${esc(curDisp.era)}</text>
       </g>`);
