@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg-ink" x1="80" y1="50" x2="920" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6F96B6"/>
+      <stop offset="1" stop-color="#2D5270"/>
+    </linearGradient>
+    <filter id="card-shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="26" stdDeviation="28" flood-color="#152838" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg-ink)"/>
+  <g filter="url(#card-shadow)">
+    <rect x="260" y="190" width="530" height="620" rx="92" fill="#BDD0E0" transform="rotate(9 525 500)"/>
+    <rect x="205" y="213" width="530" height="620" rx="92" fill="#E9F0F6" transform="rotate(-7 470 523)"/>
+    <rect x="247" y="207" width="530" height="620" rx="92" fill="#FFFDF9"/>
+  </g>
+  <rect x="287" y="247" width="450" height="540" rx="64" fill="none" stroke="#E2E8EE" stroke-width="4"/>
+  <text x="512" y="588" text-anchor="middle" font-family="'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif" font-size="326" font-weight="700" fill="#2D5270">文</text>
+  <rect x="354" y="706" width="316" height="30" rx="15" fill="#DCE6EF"/>
+  <circle cx="712" cy="282" r="39" fill="#D97757"/>
+</svg>
