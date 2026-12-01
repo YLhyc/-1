@@ -970,6 +970,69 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* ── Resume Unfinished Session Banner ── */
+    .resume-card {
+      background: var(--accent-soft);
+      border: 0.5px solid var(--accent);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .resume-info { min-width: 0; flex: 1; }
+    .resume-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .resume-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .resume-meta {
+      font-size: 12px;
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .resume-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+    .resume-drop-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .resume-go-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 0.5px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .resume-drop-btn:active, .resume-go-btn:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
@@ -982,7 +1045,7 @@
         <div class="brand-group">
           <div class="brand-title">706 繁体识记</div>
           <div class="brand-sub" id="examCountdown">距初试 22 天 · 2026-12-19</div>
-          <button type="button" class="app-version" id="appVersionBadge">版本 2.4.0 · 检查更新…</button>
+          <button type="button" class="app-version" id="appVersionBadge">版本 2.5.0 · 检查更新…</button>
         </div>
         <div class="tool-btns">
           <button class="icon-btn" id="themeBtn" aria-label="切换日夜模式">
@@ -990,6 +1053,20 @@
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
             </svg>
           </button>
+        </div>
+      </div>
+
+      <div id="resumeWrap" style="display:none;">
+        <div class="resume-card">
+          <div class="resume-info">
+            <div class="resume-kicker">未完成进度可接续</div>
+            <div class="resume-title" id="resumeTitle">今日智能调度</div>
+            <div class="resume-meta" id="resumeMeta">停在第 1 / 30 张</div>
+          </div>
+          <div class="resume-actions">
+            <button type="button" class="resume-drop-btn" id="discardSessionBtn">放弃</button>
+            <button type="button" class="resume-go-btn" id="resumeSessionBtn">继续</button>
+          </div>
         </div>
       </div>
 
@@ -3597,14 +3674,19 @@
             daily: parsed.daily || {},
             dark: !!parsed.dark,
             limit: parsed.limit === undefined ? 30 : parsed.limit,
-            pool: parsed.pool || {}
+            pool: parsed.pool || {},
+            savedSession: parsed.savedSession || null
           };
         } catch (e) {
-          return { meta: {}, daily: {}, dark: false, limit: 30, pool: {} };
+          return { meta: {}, daily: {}, dark: false, limit: 30, pool: {}, savedSession: null };
         }
       }
 
+      const DECK_MAP = new Map(DECK_DATA.map(i => [i.id, i]));
       const POOL_MAP = new Map(POOL_DATA.map(i => [i.id, i]));
+      function findItemById(id) {
+        return DECK_MAP.get(id) || POOL_MAP.get(id) || null;
+      }
       function getAllActiveItems() {
         const added = POOL_DATA.filter(i => state.pool[i.id] === 'added');
         return DECK_DATA.concat(added);
@@ -3826,6 +3908,18 @@
           </div>`;
         poolBtn.addEventListener('click', () => startSession('pool_screen', '考前新字盲测'));
         poolWrap.appendChild(poolBtn);
+
+        // Resume unfinished session banner
+        const resumeWrap = document.getElementById('resumeWrap');
+        const ss = state.savedSession;
+        if (ss && Array.isArray(ss.entries) && ss.idx < ss.entries.length) {
+          const left = ss.entries.length - ss.idx;
+          document.getElementById('resumeTitle').textContent = ss.title || '上次识记';
+          document.getElementById('resumeMeta').textContent = `停在第 ${ss.idx + 1} / ${ss.entries.length} 张 · 剩余 ${left} 张`;
+          resumeWrap.style.display = 'block';
+        } else {
+          resumeWrap.style.display = 'none';
+        }
       }
 
       document.querySelectorAll('#limitRow .limit-btn').forEach(btn => {
@@ -3852,6 +3946,74 @@
         undo: null,
         committing: false
       };
+
+      function persistSession() {
+        if (!session || session.done || !session.entries.length || session.idx >= session.entries.length) {
+          state.savedSession = null;
+        } else {
+          state.savedSession = {
+            mode: session.mode,
+            title: session.title,
+            entries: session.entries.map(e => ({
+              id: e.item.id,
+              isRepeat: !!e.isRepeat,
+              repeatCount: e.repeatCount || 0
+            })),
+            idx: session.idx,
+            stats: Object.assign({}, session.stats),
+            savedAt: Date.now()
+          };
+        }
+        saveState();
+      }
+
+      function resumeSavedSession() {
+        const ss = state.savedSession;
+        if (!ss || !Array.isArray(ss.entries) || ss.idx >= ss.entries.length) {
+          state.savedSession = null;
+          saveState();
+          renderToday();
+          return;
+        }
+        const rebuilt = [];
+        let droppedBeforeIdx = 0;
+        ss.entries.forEach((e, i) => {
+          const item = findItemById(e.id);
+          if (item) {
+            rebuilt.push({ item, isRepeat: !!e.isRepeat, repeatCount: e.repeatCount || 0 });
+          } else if (i < ss.idx) {
+            droppedBeforeIdx++;
+          }
+        });
+        const newIdx = Math.max(0, ss.idx - droppedBeforeIdx);
+        if (!rebuilt.length || newIdx >= rebuilt.length) {
+          state.savedSession = null;
+          saveState();
+          renderToday();
+          return;
+        }
+        session = {
+          mode: ss.mode || 'smart_today',
+          title: ss.title || '今日智能调度',
+          entries: rebuilt,
+          idx: newIdx,
+          shown: false,
+          done: false,
+          stats: Object.assign({ done: 0, familiar: 0, hard: 0 }, ss.stats || {}),
+          undo: null,
+          committing: false
+        };
+        switchTab('recite');
+        renderRecite();
+      }
+
+      document.getElementById('resumeSessionBtn').addEventListener('click', resumeSavedSession);
+      document.getElementById('discardSessionBtn').addEventListener('click', () => {
+        state.savedSession = null;
+        saveState();
+        renderToday();
+        showToast('已放弃上次未完成进度');
+      });
 
       function startSession(mode, title) {
         const now = Date.now();
@@ -3894,6 +4056,7 @@
           undo: null,
           committing: false
         };
+        persistSession();
         switchTab('recite');
         renderRecite();
       }
@@ -4156,6 +4319,7 @@
             session.done = true;
           }
           session.shown = false;
+          persistSession();
           renderRecite();
         };
 
@@ -4196,6 +4360,7 @@
         session.done = false;
         session.shown = false;
         session.undo = null;
+        persistSession();
         renderRecite();
         showToast('已撤回上一张');
       }
@@ -4215,6 +4380,7 @@
         }
         session.entries = head.concat(tail);
         session.shown = false;
+        persistSession();
         renderRecite();
         showToast('剩余卡片已乱序');
       });
@@ -4445,6 +4611,7 @@
           state.meta = {};
           state.daily = {};
           state.pool = {};
+          state.savedSession = null;
           saveState();
           renderProgress();
           showToast('进度已全部重置');
@@ -4460,7 +4627,7 @@
       });
 
       // ── Version Display & Update Checker (Words Style) ──
-      const APP_VERSION = '2.4.0';
+      const APP_VERSION = '2.5.0';
       const versionBadge = document.getElementById('appVersionBadge');
 
       function compareVersions(a, b) {
