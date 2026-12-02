@@ -381,16 +381,33 @@
     .badge.mastered { background: var(--ok-soft); color: var(--ok); }
     .badge.missed { background: var(--err-soft); color: var(--err); }
 
-    .l-chev { color: var(--text-3); transition: transform 0.16s ease; flex: none; }
-    .l-card.expanded .l-chev { transform: rotate(180deg); }
+    .l-chev { color: var(--text-3); flex: none; }
 
-    .l-body {
-      display: none;
-      padding: 0 12px 12px;
-      border-top: 0.5px solid var(--border);
-      background: var(--surface);
+    .detail-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 0.5px solid var(--border);
+      margin-bottom: 10px;
     }
-    .l-card.expanded .l-body { display: block; }
+    .detail-card {
+      background: var(--surface-card);
+      border: 0.5px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .detail-card.s2-card { border-top-color: var(--ink); }
+    .detail-title {
+      font-family: var(--font-serif);
+      font-size: 17.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+    }
 
     .l-meta-row {
       display: flex;
@@ -815,9 +832,6 @@
         <div class="brand-sub">S1 主力 18 篇 + S2 兜底 18 篇 · 长评全转白话</div>
       </div>
       <div class="hdr-actions">
-        <button class="icon-btn" id="expandAllBtn" title="全部展开/折叠" aria-label="全部展开或折叠">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
-        </button>
         <button class="icon-btn" id="themeBtn" title="切换日夜模式" aria-label="切换日夜模式">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
@@ -882,8 +896,21 @@
     <div class="card-list" id="browseList"></div>
 
     <div class="ver-foot">
-      <button class="ver-pill" id="appVersionBadge">版本 1.0.0 · 点击检查更新</button>
+      <button class="ver-pill" id="appVersionBadge">版本 1.1.0 · 点击检查更新</button>
     </div>
+  </div>
+
+  <!-- VIEW DETAIL: SINGLE FULL EXPANDED CARD -->
+  <div class="app-view" id="viewDetail">
+    <div class="detail-topbar">
+      <button type="button" class="back-pill" id="detailBackBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>返回清单</span>
+      </button>
+      <span class="recite-prog" id="detailProg">1 / 36</span>
+      <button type="button" class="back-pill" id="detailDrillBtn">遮书抽背</button>
+    </div>
+    <div id="detailCardWrap"></div>
   </div>
 
   <!-- TAB 2: RECITE (BLINDFOLD DRILL) -->
@@ -1125,7 +1152,9 @@
     });
   }
 
-  let allExpanded = false;
+  let browseScrollTop = 0;
+  let detailList = [];
+  let detailIdx = 0;
 
   function renderBrowse() {
     updateStats();
@@ -1138,30 +1167,15 @@
       return;
     }
 
-    list.forEach(item => {
+    list.forEach((item, idx) => {
       const mList = getMissed(item.id);
       const isMastered = !!state.mastered[item.id];
       const card = document.createElement('div');
-      card.className = 'l-card' + (isMastered ? ' is-mastered' : '') + (mList.length ? ' has-missed' : '') + (allExpanded ? ' expanded' : '');
+      card.className = 'l-card' + (isMastered ? ' is-mastered' : '') + (mList.length ? ' has-missed' : '');
 
       const statusBadge = mList.length
         ? `<span class="badge missed">漏 ${mList.length}</span>`
         : (isMastered ? `<span class="badge mastered">已过关</span>` : '');
-
-      const ptsHtml = item.points.map((pt, idx) => {
-        const isM = mList.includes(idx);
-        return `
-          <button type="button" class="pt-row ${isM ? 'is-missed' : ''}" data-id="${item.id}" data-idx="${idx}">
-            <div class="pt-main">
-              <div class="pt-top">
-                <span class="pt-tag ${item.sprint === 'S2' ? 's2' : ''}">${esc(pt.tag)}</span>
-                <span class="pt-lead">${esc(pt.lead)}</span>
-              </div>
-              ${pt.ex ? `<div class="pt-ex">${esc(pt.ex)}</div>` : ''}
-            </div>
-            <span class="pt-flag">${isM ? '已标漏' : '记漏'}</span>
-          </button>`;
-      }).join('');
 
       card.innerHTML = `
         <button type="button" class="l-head">
@@ -1172,64 +1186,110 @@
           <div class="l-head-r">
             ${statusBadge}
             <span class="badge ${item.sprint === 'S1' ? 's1' : 's2'}">${item.sprintLabel}</span>
-            <svg class="l-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg class="l-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
           </div>
-        </button>
-        <div class="l-body">
-          <div class="l-meta-row">
-            <span>${esc(item.dynasty)}</span>
-            <span>${esc(item.oldTier)}</span>
-          </div>
-          <div class="l-pos">${esc(item.pos)}</div>
-          <div class="pt-list">${ptsHtml}</div>
-          ${item.extra ? `<div class="extra-box"><strong>单切口防词穷：</strong>${esc(item.extra)}</div>` : ''}
-          <div class="card-foot-actions">
-            <button type="button" class="sm-btn ${isMastered ? 'active-ok' : ''}" data-action="master" data-id="${item.id}">
-              ${isMastered ? '已过关（点此取消）' : '标记已过关'}
-            </button>
-            <button type="button" class="sm-btn" data-action="drill" data-id="${item.id}">单独盲测此篇</button>
-          </div>
-        </div>`;
+        </button>`;
 
       card.querySelector('.l-head').addEventListener('click', () => {
-        card.classList.toggle('expanded');
-      });
-
-      card.querySelectorAll('.pt-row').forEach(btn => {
-        btn.addEventListener('click', () => {
-          toggleMissed(btn.dataset.id, Number(btn.dataset.idx));
-          renderBrowsePreserveScroll(item.id);
-        });
-      });
-
-      card.querySelector('[data-action="master"]').addEventListener('click', () => {
-        toggleMastered(item.id);
-        renderBrowsePreserveScroll(item.id);
-      });
-
-      card.querySelector('[data-action="drill"]').addEventListener('click', () => {
-        startRecite([item], 0);
+        browseScrollTop = document.getElementById('viewBrowse').scrollTop;
+        detailList = list;
+        detailIdx = idx;
+        openDetailView();
       });
 
       wrap.appendChild(card);
     });
   }
 
-  function renderBrowsePreserveScroll(keepExpandedId) {
-    const view = document.getElementById('viewBrowse');
-    const st = view.scrollTop;
-    const expandedIds = new Set();
-    document.querySelectorAll('#browseList .l-card.expanded [data-action="master"]').forEach(el => {
-      expandedIds.add(el.dataset.id);
-    });
-    if (keepExpandedId) expandedIds.add(keepExpandedId);
-    renderBrowse();
-    document.querySelectorAll('#browseList .l-card').forEach(card => {
-      const m = card.querySelector('[data-action="master"]');
-      if (m && expandedIds.has(m.dataset.id)) card.classList.add('expanded');
-    });
-    view.scrollTop = st;
+  function openDetailView() {
+    document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+    document.getElementById('viewDetail').classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'viewBrowse'));
+    document.getElementById('viewDetail').scrollTop = 0;
+    renderDetailCard();
   }
+
+  function renderDetailCard() {
+    const item = detailList[detailIdx];
+    if (!item) return;
+    document.getElementById('detailProg').textContent = `${detailIdx + 1} / ${detailList.length}`;
+    const mList = getMissed(item.id);
+    const isMastered = !!state.mastered[item.id];
+
+    const ptsHtml = item.points.map((pt, idx) => {
+      const isM = mList.includes(idx);
+      return `
+        <button type="button" class="pt-row ${isM ? 'is-missed' : ''}" data-id="${item.id}" data-idx="${idx}">
+          <div class="pt-main">
+            <div class="pt-top">
+              <span class="pt-tag ${item.sprint === 'S2' ? 's2' : ''}">${esc(pt.tag)}</span>
+              <span class="pt-lead">${esc(pt.lead)}</span>
+            </div>
+            ${pt.ex ? `<div class="pt-ex">${esc(pt.ex)}</div>` : ''}
+          </div>
+          <span class="pt-flag">${isM ? '已标漏' : '记漏'}</span>
+        </button>`;
+    }).join('');
+
+    const wrap = document.getElementById('detailCardWrap');
+    wrap.innerHTML = `
+      <div class="detail-card ${item.sprint === 'S2' ? 's2-card' : ''}">
+        <div class="rc-head">
+          <div class="detail-title">${item.no} · ${esc(item.title)}</div>
+          <span class="badge ${item.sprint === 'S1' ? 's1' : 's2'}">${item.sprintLabel}</span>
+        </div>
+        <div class="rc-sub">${esc(item.dynasty)} · ${esc(item.oldTier)}</div>
+        <div class="l-pos">${esc(item.pos)}</div>
+        <div class="pt-list">${ptsHtml}</div>
+        ${item.extra ? `<div class="extra-box"><strong>单切口防词穷：</strong>${esc(item.extra)}</div>` : ''}
+        <div class="card-foot-actions" style="margin-top:12px;">
+          <button type="button" class="sm-btn ${isMastered ? 'active-ok' : ''}" id="detailMasterBtn">
+            ${isMastered ? '已过关（点此取消）' : '标记已过关'}
+          </button>
+        </div>
+      </div>
+      <div class="nav-pair">
+        <button type="button" class="sm-btn" id="detailPrevBtn" ${detailIdx === 0 ? 'disabled style="opacity:.45"' : ''}>上一篇</button>
+        <button type="button" class="sm-btn" id="detailNextBtn" ${detailIdx >= detailList.length - 1 ? 'disabled style="opacity:.45"' : ''}>下一篇</button>
+      </div>`;
+
+    wrap.querySelectorAll('.pt-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        toggleMissed(btn.dataset.id, Number(btn.dataset.idx));
+        renderDetailCard();
+      });
+    });
+
+    document.getElementById('detailMasterBtn').addEventListener('click', () => {
+      toggleMastered(item.id);
+      renderDetailCard();
+    });
+
+    document.getElementById('detailPrevBtn').addEventListener('click', () => {
+      if (detailIdx > 0) {
+        detailIdx--;
+        document.getElementById('viewDetail').scrollTop = 0;
+        renderDetailCard();
+      }
+    });
+
+    document.getElementById('detailNextBtn').addEventListener('click', () => {
+      if (detailIdx < detailList.length - 1) {
+        detailIdx++;
+        document.getElementById('viewDetail').scrollTop = 0;
+        renderDetailCard();
+      }
+    });
+  }
+
+  document.getElementById('detailBackBtn').addEventListener('click', () => {
+    switchTab('viewBrowse');
+    document.getElementById('viewBrowse').scrollTop = browseScrollTop;
+  });
+
+  document.getElementById('detailDrillBtn').addEventListener('click', () => {
+    if (detailList.length) startRecite(detailList, detailIdx);
+  });
 
   // Filter Events
   document.getElementById('tierPills').addEventListener('click', e => {
@@ -1261,11 +1321,6 @@
     searchInput.value = '';
     state.query = '';
     searchClear.classList.remove('show');
-    renderBrowse();
-  });
-
-  document.getElementById('expandAllBtn').addEventListener('click', () => {
-    allExpanded = !allExpanded;
     renderBrowse();
   });
 
@@ -1500,7 +1555,7 @@
   });
 
   // ── Version & SW ──
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
   const vBadge = document.getElementById('appVersionBadge');
   vBadge.addEventListener('click', async () => {
     if (location.protocol === 'file:') {
