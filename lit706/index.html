@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="706文学" />
+  <meta name="theme-color" content="#faf9f5" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg?v=1" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=1" />
+  <title>706 文学冲刺 · 极简零件速背</title>
+  <style>
+    :root {
+      --font-serif: Georgia, "Songti SC", "STSong", "Source Han Serif SC", "SimSun", serif;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --bg: #faf9f5;
+      --surface: #f3f1ea;
+      --surface-card: #ffffff;
+      --surface-hover: #ebe7dc;
+      --text: #141413;
+      --text-2: #5c5a53;
+      --text-3: #8c887e;
+      --border: #e4e1d6;
+      --border-strong: #cfcab8;
+
+      --accent: #b93829;
+      --accent-soft: #fdf0ee;
+      --ink: #2d5270;
+      --ink-soft: #eef3f7;
+      --ok: #2f7d4a;
+      --ok-soft: #ebf5ee;
+      --warn: #b45309;
+      --warn-soft: #fef6e7;
+      --err: #c93b2b;
+      --err-soft: #fbeceb;
+    }
+
+    [data-mode="dark"] {
+      --bg: #141413;
+      --surface: #1c1b19;
+      --surface-card: #22211e;
+      --surface-hover: #2a2824;
+      --text: #ece9e0;
+      --text-2: #a6a298;
+      --text-3: #737067;
+      --border: #2b2a26;
+      --border-strong: #3f3d37;
+
+      --accent: #e07a68;
+      --accent-soft: rgba(224, 122, 104, 0.14);
+      --ink: #7da8c9;
+      --ink-soft: rgba(125, 168, 201, 0.14);
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.13);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.13);
+      --err: #f87171;
+      --err-soft: rgba(248, 113, 113, 0.13);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
+    }
+    input { font: inherit; color: inherit; }
+
+    .app-root {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      height: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: var(--bg);
+      border-left: 0.5px solid var(--border);
+      border-right: 0.5px solid var(--border);
+    }
+
+    @media (max-width: 560px) {
+      .app-root { border-left: none; border-right: none; }
+    }
+
+    .app-view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom));
+    }
+
+    .app-view.active { display: block; }
+
+    /* ── Header ── */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 0.5px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .brand-wrap { min-width: 0; }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .brand-title svg { color: var(--accent); flex-shrink: 0; }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-2);
+    }
+    .icon-btn:active { background: var(--surface-hover); }
+
+    .ios-tip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--ink-soft);
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .ios-tip.show { display: flex; }
+    .ios-tip-main { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .ios-tip-main svg { flex-shrink: 0; }
+    .ios-tip-close { flex: none; padding: 4px 6px; color: var(--ink); opacity: 0.75; }
+
+    /* ── Stats Strip ── */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-num.accent { color: var(--accent); }
+    .stat-num.ok { color: var(--ok); }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 1px;
+    }
+
+    /* ── Search & Filters ── */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 8px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-3);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 36px 0 35px;
+      border-radius: 11px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+      font-size: 16px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-clear {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--text-3);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear.show { display: inline-flex; }
+
+    .pills-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .pills-row::-webkit-scrollbar { display: none; }
+
+    .pill {
+      flex: none;
+      height: 33px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .pill.dyn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    /* ── Quick Action Banner ── */
+    .quick-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--accent-soft);
+      border: 0.5px solid rgba(185, 56, 41, 0.25);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+    }
+    .quick-cta-txt { font-size: 12.5px; color: var(--text); line-height: 1.4; }
+    .quick-cta-txt strong { color: var(--accent); }
+    .quick-cta-btn {
+      flex: none;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ── Item Card (Browse) ── */
+    .card-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .l-card {
+      background: var(--surface-card);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .l-card.is-mastered { border-left: 3px solid var(--ok); }
+    .l-card.has-missed { border-left: 3px solid var(--err); }
+
+    .l-head {
+      width: 100%;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+    .l-head-l {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .l-no {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      flex: none;
+    }
+    .l-no.s2 { color: var(--ink); }
+    .l-title {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .l-head-r {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: none;
+    }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .badge.s1 { background: var(--accent-soft); color: var(--accent); }
+    .badge.s2 { background: var(--ink-soft); color: var(--ink); }
+    .badge.mastered { background: var(--ok-soft); color: var(--ok); }
+    .badge.missed { background: var(--err-soft); color: var(--err); }
+
+    .l-chev { color: var(--text-3); transition: transform 0.16s ease; flex: none; }
+    .l-card.expanded .l-chev { transform: rotate(180deg); }
+
+    .l-body {
+      display: none;
+      padding: 0 12px 12px;
+      border-top: 0.5px solid var(--border);
+      background: var(--surface);
+    }
+    .l-card.expanded .l-body { display: block; }
+
+    .l-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 8px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+    .l-pos {
+      font-family: var(--font-serif);
+      font-size: 12.8px;
+      line-height: 1.5;
+      color: var(--ink);
+      font-weight: 600;
+      background: var(--surface-card);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+    }
+
+    .pt-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .pt-row {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: 0.5px solid var(--border);
+      background: var(--surface-card);
+      text-align: left;
+    }
+    .pt-row.is-missed {
+      border-color: var(--err);
+      background: var(--err-soft);
+    }
+    .pt-main { flex: 1; min-width: 0; }
+    .pt-top {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      line-height: 1.45;
+    }
+    .pt-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      flex: none;
+    }
+    .pt-tag.s2 { background: var(--ink-soft); color: var(--ink); }
+    .pt-lead {
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .pt-ex {
+      font-family: var(--font-serif);
+      font-size: 12.4px;
+      line-height: 1.48;
+      color: var(--text-2);
+      margin-top: 3px;
+    }
+    .pt-flag {
+      flex: none;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-3);
+      margin-top: 1px;
+    }
+    .pt-row.is-missed .pt-flag {
+      background: var(--err);
+      border-color: var(--err);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .extra-box {
+      margin-top: 8px;
+      background: var(--warn-soft);
+      border: 0.5px solid rgba(180, 83, 9, 0.28);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--font-serif);
+      font-size: 12.2px;
+      line-height: 1.48;
+      color: var(--warn);
+    }
+
+    .card-foot-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .sm-btn {
+      flex: 1;
+      height: 38px;
+      border-radius: 9px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .sm-btn.active-ok {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+
+    /* ── Recite View (Blindfold Mode) ── */
+    .recite-setup {
+      background: var(--surface-card);
+      border: 0.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .sec-title {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sec-title svg { color: var(--accent); }
+
+    .deck-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .deck-btn {
+      padding: 10px 10px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .deck-btn strong { font-size: 13px; color: var(--text); }
+    .deck-btn span { font-size: 11px; color: var(--text-3); }
+    .deck-btn.primary {
+      background: var(--accent-soft);
+      border-color: rgba(185, 56, 41, 0.35);
+    }
+    .deck-btn.primary strong { color: var(--accent); }
+
+    .recite-stage { display: none; }
+    .recite-stage.active { display: block; }
+
+    .recite-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .back-pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex: none;
+    }
+    .recite-prog {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    .mask-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .mask-btn {
+      flex: 1;
+      height: 36px;
+      border-radius: 9px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .mask-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .recite-card {
+      background: var(--surface-card);
+      border: 0.5px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .rc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .rc-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .rc-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+      margin-bottom: 10px;
+    }
+
+    .masked-blur {
+      filter: blur(5px);
+      opacity: 0.35;
+      user-select: none;
+      transition: filter 0.15s ease, opacity 0.15s ease;
+    }
+    .revealed .masked-blur {
+      filter: none;
+      opacity: 1;
+      user-select: auto;
+    }
+    .tap-hint {
+      font-size: 11px;
+      color: var(--accent);
+      margin-left: auto;
+      font-weight: 600;
+    }
+    .revealed .tap-hint { display: none; }
+
+    .judge-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .judge-btn {
+      height: 46px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 0.5px solid transparent;
+    }
+    .judge-btn.hard { background: var(--err-soft); color: var(--err); border-color: rgba(201, 59, 43, 0.3); }
+    .judge-btn.mid { background: var(--warn-soft); color: var(--warn); border-color: rgba(180, 83, 9, 0.3); }
+    .judge-btn.easy { background: var(--ok-soft); color: var(--ok); border-color: rgba(47, 125, 74, 0.3); }
+
+    .nav-pair {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .nav-pair .sm-btn { height: 34px; }
+
+    /* ── Toolkit View ── */
+    .tk-card {
+      background: var(--surface-card);
+      border: 0.5px solid var(--border);
+      border-left: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .tk-card.red { border-left-color: var(--accent); }
+    .tk-card.green { border-left-color: var(--ok); }
+    .tk-card h3 {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .tk-card p, .tk-card li {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-2);
+    }
+    .tk-card ol, .tk-card ul { padding-left: 18px; }
+    .tk-card li { margin-bottom: 4px; }
+
+    .gold-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .gold-chip {
+      font-family: var(--font-serif);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .gold-chip.hidden-chip {
+      color: transparent;
+      text-shadow: 0 0 7px var(--text-3);
+    }
+
+    /* ── Bottom Tab Bar ── */
+    .tab-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(58px + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(255, 255, 255, 0.9);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border-top: 0.5px solid var(--border-strong);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+    }
+    [data-mode="dark"] .tab-bar {
+      background: rgba(28, 27, 25, 0.9);
+    }
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--text-3);
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(10px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 0.94; transform: translateX(-50%) translateY(0); }
+
+    .ver-foot {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-3);
+    }
+    .ver-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-card);
+    }
+  </style>
+</head>
+<body>
+<div class="app-root">
+
+  <!-- TAB 1: BROWSE -->
+  <div class="app-view active" id="viewBrowse">
+    <header class="top-header">
+      <div class="brand-wrap">
+        <div class="brand-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>706 文学冲刺速背</span>
+        </div>
+        <div class="brand-sub">S1 主力 18 篇 + S2 兜底 18 篇 · 长评全转白话</div>
+      </div>
+      <div class="hdr-actions">
+        <button class="icon-btn" id="expandAllBtn" title="全部展开/折叠" aria-label="全部展开或折叠">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" title="切换日夜模式" aria-label="切换日夜模式">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="ios-tip" id="iosTip">
+      <div class="ios-tip-main">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <span>iPhone 点底部「分享」→「添加到主屏幕」，即可离线全屏当 App 用</span>
+      </div>
+      <button type="button" class="ios-tip-close" id="iosTipClose" aria-label="关闭提示">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-box">
+        <div class="stat-num accent" id="stS1Done">0 / 18</div>
+        <div class="stat-lbl">S1 主力过关</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stS2Done">0 / 18</div>
+        <div class="stat-lbl">S2 兜底过关</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num ok" id="stMissedCnt">0</div>
+        <div class="stat-lbl">卡壳标漏条</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" id="searchInput" type="search" placeholder="搜作家、篇名、零件词（如 实录 / 西厢 / 33回）" />
+      <button class="search-clear" id="searchClear" aria-label="清空搜索">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="pills-row" id="tierPills">
+      <button class="pill active" data-tier="all">全部 36</button>
+      <button class="pill" data-tier="S1">S1 主力抢分 (18)</button>
+      <button class="pill" data-tier="S2">S2 防脱靶兜底 (18)</button>
+      <button class="pill" data-tier="missed">仅看标漏薄弱</button>
+    </div>
+
+    <div class="pills-row" id="dynPills">
+      <button class="pill dyn active" data-dyn="all">全朝代</button>
+      <button class="pill dyn" data-dyn="先秦两汉魏晋">先秦两汉魏晋 (11)</button>
+      <button class="pill dyn" data-dyn="唐宋">唐宋诗词文 (14)</button>
+      <button class="pill dyn" data-dyn="元明清">元明清小说戏曲 (11)</button>
+    </div>
+
+    <div class="quick-cta">
+      <div class="quick-cta-txt"><strong>闭卷遮书抽背：</strong>别直接顺读，点右侧按钮遮住细节用嘴说出来。</div>
+      <button class="quick-cta-btn" id="quickReciteBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>抽背当前列表</span>
+      </button>
+    </div>
+
+    <div class="card-list" id="browseList"></div>
+
+    <div class="ver-foot">
+      <button class="ver-pill" id="appVersionBadge">版本 1.0.0 · 点击检查更新</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: RECITE (BLINDFOLD DRILL) -->
+  <div class="app-view" id="viewRecite">
+    <div id="reciteSetup" class="recite-setup">
+      <div class="sec-title">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>选择闭卷抽背范围</span>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-2);line-height:1.5;">默认遮盖具体例证与展开细节，先自己在脑子里说出 4 个零件词和对应作品，再点击单条核对揭晓。</p>
+      <div class="deck-grid">
+        <button class="deck-btn primary" data-deck="S1">
+          <strong>S1 主力抢分（18 篇）</strong>
+          <span>T0/T1/2027 重点轮补</span>
+        </button>
+        <button class="deck-btn" data-deck="S2">
+          <strong>S2 防脱靶兜底（18 篇）</strong>
+          <span>30 字硬零件快刷</span>
+        </button>
+        <button class="deck-btn" data-deck="missed">
+          <strong>专打标漏薄弱项</strong>
+          <span id="deckMissedDesc">当前 0 篇有标漏记录</span>
+        </button>
+        <button class="deck-btn" data-deck="all">
+          <strong>全库 36 篇随机抽查</strong>
+          <span>模拟考场三段随机跳题</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="reciteStage" class="recite-stage">
+      <div class="recite-topbar">
+        <button class="back-pill" id="reciteBackBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>换范围</span>
+        </button>
+        <span class="recite-prog" id="reciteProg">1 / 18</span>
+        <button class="back-pill" id="revealAllBtn">全部揭晓</button>
+      </div>
+
+      <div class="mask-bar">
+        <button class="mask-btn active" data-mask="blind">遮盖例证（留小标）</button>
+        <button class="mask-btn" data-mask="hard">全遮（只留篇名）</button>
+        <button class="mask-btn" data-mask="open">全显顺读</button>
+      </div>
+
+      <div class="recite-card" id="reciteCard"></div>
+
+      <div class="judge-bar">
+        <button class="judge-btn hard" id="judgeHard">卡壳 · 稍后重抽</button>
+        <button class="judge-btn mid" id="judgeMid">基本过关</button>
+        <button class="judge-btn easy" id="judgeEasy">滚瓜烂熟</button>
+      </div>
+
+      <div class="nav-pair">
+        <button class="sm-btn" id="prevCardBtn">上一篇</button>
+        <button class="sm-btn" id="nextCardBtn">下一篇</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: TOOLKITS & GOLD 16 -->
+  <div class="app-view" id="viewTools">
+    <div class="tk-card red">
+      <h3>一、单段 4 步扩写法（4 个零件词撑满 950 字）</h3>
+      <ol>
+        <li><strong>亮术语分论点</strong>：直接写出这一段核心特征（1 句）。</li>
+        <li><strong>补破立坐标</strong>：点明它接了谁的传统，或打破了此前谁的局限（1 句）。</li>
+        <li><strong>落作品实证</strong>：报篇名 + 1 句诗或 1 个动作情节 + 白话解释怎么印证论点（2–3 句）。</li>
+        <li><strong>收束效应</strong>：点出审美效果或对后世的影响（1 句）。</li>
+      </ol>
+    </div>
+
+    <div class="tk-card">
+      <h3>二、比较大题 4 维横切法（严禁先写甲再写乙）</h3>
+      <ul>
+        <li>遇到“李白 vs 杜甫 / 庄子 vs 屈原 / 苏轼 vs 辛弃疾 / 水浒 vs 三国”，逐段横切对敲：</li>
+        <li><strong>① 题材与内容取向</strong> → <strong>② 作家心态与时代境遇</strong> → <strong>③ 意象、结构与语言声律</strong> → <strong>④ 文学史承接地位</strong>。</li>
+      </ul>
+    </div>
+
+    <div class="tk-card green">
+      <h3>三、跨代流变题 5 段组装模具（应对“悲秋/田园/边塞”）</h3>
+      <ul>
+        <li>不用背独立流变长文，直接按时间轴从 36 篇原料抓人拼装：</li>
+        <li><strong>① 总论流变主线</strong> → <strong>② 先秦两汉源头</strong> → <strong>③ 魏晋唐成熟</strong> → <strong>④ 宋/明清新变</strong> → <strong>⑤ 动因总结</strong>（时代社会 + 士人心态 + 文体自变）。</li>
+      </ul>
+    </div>
+
+    <div class="tk-card red">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 style="margin-bottom:0;">四、全库唯独必背原字的 16 句黄金短词</h3>
+        <button class="back-pill" id="toggleGoldMaskBtn">遮住自测</button>
+      </div>
+      <p style="margin-top:4px;font-size:12px;">其余所有长文言评语一律按白话转述，点击单个胶囊可翻看：</p>
+      <div class="gold-grid" id="goldGrid"></div>
+    </div>
+
+    <div class="tk-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <h3 style="margin-bottom:0;">五、当前标漏卡壳汇总</h3>
+        <button class="back-pill" id="clearMissedBtn">清空标漏</button>
+      </div>
+      <div id="missedSummaryWrap" style="font-size:12.5px;color:var(--text-2);"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM TAB BAR -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="viewBrowse">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span>36篇清单</span>
+    </button>
+    <button class="tab-btn" data-tab="viewRecite">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>闭卷抽背</span>
+    </button>
+    <button class="tab-btn" data-tab="viewTools">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>模具与短词</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  const LIT_DATA = [{"id": "lit_01", "no": "01", "title": "杜甫 · 沉郁顿挫与诗史", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "唐宋", "oldTier": "T0 · 6次", "pos": "现实主义集大成（转述：元稹赞其兼备古今各种诗体、开后代无数法门）", "points": [{"tag": "沉郁顿挫", "lead": "感情悲慨深厚，章法曲折起伏", "ex": "《自京赴奉先县咏怀五百字》四起四落（朱门酒肉臭，幼子饿死仍忧流民）"}, {"tag": "诗史苍生", "lead": "打破兴象抒情，即事名篇写实", "ex": "《石壕吏》（隐身白描差吏夜捉与老妇哭诉）、《茅屋为秋风所破歌》（广厦千万间）"}, {"tag": "律诗大成", "lead": "重大时事入近体，精研对仗声律", "ex": "《秋兴八首》组诗、《登高》（八句皆对、万里悲秋，历来推为七律典范）、善用拗救"}, {"tag": "承前启后", "lead": "写实与炼字双线开启后代诗派", "ex": "启中唐白居易新乐府写实、韩孟奇崛造语、宋代黄庭坚与江西诗派句法"}], "extra": "单考“诗史”切口（2024）：乱前《兵车行》揭穷兵 → 乱中《春望》写沦陷 → 北归《北征》写民生 → 即事名篇不套旧题，直接启示白居易。"}, {"id": "lit_02", "no": "02", "title": "《诗经》 · 艺术成就与赋比兴", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "先秦两汉魏晋", "oldTier": "T0 · 6次", "pos": "第一部诗歌总集，中国现实主义诗歌源头（面向世俗人间，美刺政教）", "points": [{"tag": "赋比兴法", "lead": "情物交融，开创托物言志传统", "ex": "赋《七月》（铺叙农事）、比《硕鼠》（大鼠喻剥削）、兴《关雎》（水鸟起兴恋情）"}, {"tag": "重章复沓", "lead": "章句大体相同，换字推进情感", "ex": "《秦风·蒹葭》三章叠唱（白露为霜→未晞→未已，水中央→坻→沚），音律回环"}, {"tag": "风雅写实", "lead": "国风小雅怨刺诗直面现实疾苦", "ex": "《伐檀》质问不劳而获、《东山》征夫还乡、《采薇》“杨柳依依 / 雨雪霏霏”以乐写哀"}, {"tag": "四言体式", "lead": "二二节拍为主，间杂长短句", "ex": "善用叠字拟声：《伐木》“丁丁 / 嘤嘤”、《子衿》“青青 / 悠悠”，奠定汉诗音律基石"}], "extra": "单考“六义/三体”切口：赋比兴常一诗交叉并用（《卫风·氓》赋叙婚变，桑叶未落/黄陨兴兼比）；风（民歌直率重章）≠ 雅（大雅史诗《生民》庄重 / 小雅怨刺哀婉）≠ 颂（宗庙祭祀舒缓多不押韵）。"}, {"id": "lit_03", "no": "03", "title": "《史记》 · 人物塑造与实录", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "先秦两汉魏晋", "oldTier": "T0 · 5次", "pos": "第一部纪传体通史，“史家之绝唱，无韵之离骚”（五体结构统合历史逻辑）", "points": [{"tag": "互见体制", "lead": "主事入本传，矛盾次事散入他传", "ex": "刘邦：《高祖本纪》写豁达 → 《项羽》贪财、《樊郦》逃亡推儿女下车、《淮阴侯》杀韩信"}, {"tag": "戏剧场景", "lead": "把漫长历史浓缩为生死冲突场面", "ex": "《项羽本纪》鸿门宴（谢罪、举玦、舞剑、闯帐），方寸营帐照出性格对比；渑池之会"}, {"tag": "对话白描", "lead": "个性化语言与精准动作传神", "ex": "陈胜“王侯将相宁有种乎”、项羽“彼可取而代也”；李广寡言、廉颇肉袒负荆"}, {"tag": "发愤实录", "lead": "遭腐刑发愤著书，不曲笔阿谀", "ex": "秉持“不虚美，不隐恶”，实写汉武帝晚年穷兵横征；自序及“太史公曰”同情屈原、刺客游侠"}], "extra": "单考“实录”4层（2025）：① 班固“其文直，其事核，不虚美，不隐恶”；② 帝王不隐恶（刘邦、武帝《平准书》《封禅书》）；③ 败者与底层不没其善（项羽入本纪、陈胜入世家，设刺客游侠货殖传）；④ 人物美恶并陈（项羽勇与暴、李广爱兵与杀霸陵尉）。"}, {"id": "lit_04", "no": "04", "title": "《红楼梦》 · 悲剧意蕴与叙事", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "元明清", "oldTier": "T0 · 5次", "pos": "古代长篇小说巅峰（转述：鲁迅称其打破传统思想和写法，写尽“悲凉之雾”）", "points": [{"tag": "三重悲剧", "lead": "爱情、女性与家族社会悲剧交织", "ex": "爱情：木石前盟毁于金玉良缘；女性：千红一哭（晴雯/司棋/迎春）；家族：四大家族败落"}, {"tag": "网状结构", "lead": "家族盛衰与宝黛爱情双线交错", "ex": "日常琐事暗伏大转折：元妃省亲（18回）→ 宝玉挨打（33回）→ 抄检大观园（74回）→ 黛死钗嫁"}, {"tag": "立体群像", "lead": "打破忠奸脸谱，写活矛盾人性", "ex": "王熙凤（毒杀尤二姐又接济刘姥姥）；宝玉（斥禄蠹，30回龄官画蔷、44回平儿理妆）；黛玉（《葬花吟》孤高知己）"}, {"tag": "虚实预叙", "lead": "神话框架嵌写实，“真事隐，假语存”", "ex": "女娲补天石缘起；前五回十二钗判词、《好了歌》、十二支曲提前罩定悲剧宿命"}], "extra": "单考“悲剧”回目链：23回共读西厢 → 33回宝玉挨打 → 74回抄检大观园（探春叹先从家里自杀自灭）→ 97回黛玉焚稿 → 终局白茫茫大地真干净。"}, {"id": "lit_05", "no": "05", "title": "《庄子》 · 散文与浪漫主义", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "先秦两汉魏晋", "oldTier": "T1 · 4次", "pos": "先秦道家散文巅峰（转述：鲁迅赞晚周诸子散文没有能超过庄子的）", "points": [{"tag": "三言寓言", "lead": "“寓言十九”，借形象承载哲理", "ex": "《庖丁解牛》（依乎天理养生）、《秋水》（河伯见北海喻认知有限）、《人间世》螳臂当车"}, {"tag": "奇崛想象", "lead": "突破时空尺度，在宏微间跨越", "ex": "《逍遥游》鲲鹏“水击三千里，抟扶摇而上者九万里”；《齐物论》庄周梦蝶喻物我两忘"}, {"tag": "汪洋恣肆", "lead": "章法舒卷自如，想象奇特、笔法灵动", "ex": "不设呆板提纲，随物赋形，连类比喻与正反翻案并用，句式长短错落"}, {"tag": "诙谐讽世", "lead": "用夸张反讽刺破世俗权欲机心", "ex": "《秋水》以腐鼠比惠子相印、鹓雏喻高洁；曹商舔痔得车刺阿附权贵；滋养屈原司马迁李白苏轼"}], "extra": ""}, {"id": "lit_06", "no": "06", "title": "建安风骨 · 内涵与三曹", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "先秦两汉魏晋", "oldTier": "T1 · 4次", "pos": "汉末魏初五言古诗成熟期，鲁迅称为“文学的自觉时代”", "points": [{"tag": "慷慨刚健", "lead": "“风”（真挚情感）与“骨”（刚健骨力）统一", "ex": "曹丕《典论·论文》倡“文以气为主”，摆脱经学附庸（转述：刘勰赞其志向深沉、笔力慷慨）"}, {"tag": "三曹风貌", "lead": "各具风格，推动五言体式全面成熟", "ex": "曹操古直悲凉（《蒿里行》“白骨露于野”、《短歌行》）；曹丕便娟婉约（《燕歌行》早期完整七言）；曹植骨气奇高、词采华茂（《白马篇》《赠白马王彪》）"}, {"tag": "忧生立功", "lead": "直面生命短促，以建功文章对抗流年", "ex": "曹丕论文章乃“不朽之盛事”；曹植“捐躯赴国难，视死忽如归”，悲凉却不颓唐"}, {"tag": "革新旗帜", "lead": "成为后代扫除浮靡诗风的标杆", "ex": "唐代陈子昂《修竹篇序》呼吁汉魏风骨、李白“蓬莱文章建安骨”均以此为旗帜"}], "extra": ""}, {"id": "lit_07", "no": "07", "title": "李白 · 盛唐诗歌艺术特质", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "唐宋", "oldTier": "T1 · 4次", "pos": "盛唐气象的人格化身，浪漫主义巅峰（转述：杜甫盛赞其落笔惊人、才气纵横）", "points": [{"tag": "自由人格", "lead": "融道家超脱、纵横雄心与侠气于一体", "ex": "强烈自我抒情宣言：“安能摧眉折腰事权贵”“长风破浪会有时”“天生我材必有用”"}, {"tag": "奇幻夸张", "lead": "破物理限制，自由驱遣神话日月", "ex": "《梦游天姥吟留别》仙境幻象；《蜀道难》“六龙回日”；极度夸张（“白发三千丈”“银河落九天”）"}, {"tag": "乐府歌行", "lead": "不拘格律束缚，借杂言大开大合", "ex": "《将进酒》《行路难》三五七言自由奔涌，践行“清水出芙蓉，天然去雕饰”的自然诗美"}, {"tag": "豪迈清新", "lead": "豪放飘逸外兼长空灵明丽的五七言绝句", "ex": "《早发白帝城》《静夜思》《望庐山瀑布》以浅语出深境，语短情长"}], "extra": ""}, {"id": "lit_08", "no": "08", "title": "柳永 · 词体全面革新", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "唐宋", "oldTier": "T1 · 4次", "pos": "北宋首位专力填词大家（转述：时人称凡是有井水吃的地方都能唱柳词）", "points": [{"tag": "慢词长调", "lead": "吸纳坊曲新声，破小令一统格局", "ex": "现存慢词百余首，首创或初用大量长调，使词体由令引近慢完备成熟"}, {"tag": "铺叙白描", "lead": "把汉赋铺陈移植入词，时空虚实回环", "ex": "《八声甘州》“对潇潇暮雨”写景 → 登临抒慨 → 虚设“想佳人妆楼颙望”；《雨霖铃》层层铺展别情"}, {"tag": "羁旅市井", "lead": "突破闺怨酒席旧套，拓向都会与行役", "ex": "《望海潮》“市列珠玑，户盈罗绮”绘钱塘繁华；写落魄士子羁旅悲欢与下层歌妓真情"}, {"tag": "俚俗口语", "lead": "打破一味雕琢求雅，化市井俗语入词", "ex": "口语直白真挚（“系我一生心，负你千行泪”），兼有“渐霜风凄紧”清健名句，启苏轼周邦彦"}], "extra": ""}, {"id": "lit_09", "no": "09", "title": "屈原《离骚》 · 意蕴与骚体", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "先秦两汉魏晋", "oldTier": "T1 · 3次", "pos": "浪漫主义源头，首立鲜明个体抒情主人公（转述：司马迁盛赞其志行可与日月争光）", "points": [{"tag": "美政忠贞", "lead": "举贤修法，将个人生命系于楚国存亡", "ex": "“长太息以掩涕兮，哀民生之多艰”；遭谗流放仍誓“虽九死其犹未悔”"}, {"tag": "香草美人", "lead": "发展《诗经》比兴，建立完整政治象征", "ex": "辟芷、秋兰、木兰坠露喻高洁品德；萧艾喻谗佞小人；“美人”与求女寄托贤君知己之思"}, {"tag": "现实神游", "lead": "现实悲愤与天界求索交织生波澜", "ex": "驾飞龙叩九重天门，正值高飞“忽临睨夫旧乡”仆夫悲马怀不前，凸显眷恋故土矛盾"}, {"tag": "骚体楚韵", "lead": "打破四言整齐，创长短参差“骚体”", "ex": "融楚地民歌巫乐，以方言“兮”字拖长呼告叹息声韵，直接孕育汉代辞赋"}], "extra": ""}, {"id": "lit_10", "no": "10", "title": "苏轼 · 以诗为词与词坛地位", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "唐宋", "oldTier": "T1 · 3次", "pos": "宋词革新关键宗师，确立“诗词一体”独立抒情地位（转述：后人赞其洗净绮罗脂粉旧态）", "points": [{"tag": "破艳言志", "lead": "从理论上破“词为艳科”，全面扩大题材", "ex": "主张词乃诗的流裔；把密州射虎、悼亡（《江城子》“十年生死两茫茫”）、农村农事写入词中"}, {"tag": "题序纪实", "lead": "打破“有调无题”旧例，广设标题小序", "ex": "《水调歌头》（中秋兼怀子由）、《定风波》（沙湖道中遇雨），把词拉入日常纪实语境"}, {"tag": "理趣清旷", "lead": "黄州磨难淬炼儒道佛交融的超然境界", "ex": "《卜算子》“拣尽寒枝不肯栖”、《念奴娇》“一尊还酹江月”、《定风波》“也无风雨也无晴”"}, {"tag": "弱律开辛", "lead": "重抒情自由而微松格律，直启南宋辛派", "ex": "反驳视词为诗余小道的偏见，提高词体文学品位，直接开启南宋辛弃疾豪放一脉"}], "extra": ""}, {"id": "lit_11", "no": "11", "title": "辛弃疾 · 稼轩词与以文为词", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "唐宋", "oldTier": "T1 · 3次", "pos": "南宋豪放词最高峰，爱国英雄词宗师（转述：后世词评赞其词沉着痛快）", "points": [{"tag": "以文为词", "lead": "吸纳先秦散文、辞赋章法与议论入词", "ex": "《沁园春·将止酒》仿汉赋问答；《木兰花慢》效《天问》连问；《贺新郎》化《论语》“甚矣吾衰矣”"}, {"tag": "用经用史", "lead": "驱遣经史典故借古讽今、针砭偏安", "ex": "《永遇乐·京口北固亭怀古》连用五典（孙权、刘裕“气吞万里如虎”、刘义隆、佛狸祠、廉颇）"}, {"tag": "沙场意象", "lead": "亲历抗金战阵，刀剑旌旗铸成悲壮豪情", "ex": "《破阵子》“醉里挑灯看剑……沙场秋点兵”雄壮骤跌为“可怜白发生”，极具落差张力"}, {"tag": "刚柔宗师", "lead": "豪放外兼备田园清趣与谐谑自嘲，领辛派", "ex": "带湖瓢泉闲居作《西江月·夜行黄沙道中》《清平乐·村居》（“溪头卧剥莲蓬”），凝聚陈亮等辛派词人"}], "extra": ""}, {"id": "lit_12", "no": "12", "title": "陶渊明 · 田园诗与文化品格", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "先秦两汉魏晋", "oldTier": "T1 · 轮空高危", "pos": "田园诗鼻祖（转述：苏轼评其诗看似质朴平淡，实则内在精妙丰腴）", "points": [{"tag": "农耕入诗", "lead": "以士大夫身份亲身躬耕，写农事甘苦", "ex": "《归园田居·其一》“方宅十余亩，草屋八九间”；《其三》“晨兴理荒秽，带月荷锄归”"}, {"tag": "平淡警策", "lead": "洗净玄言说理与偶对雕琢，白描见真味", "ex": "《饮酒·其五》“采菊东篱下，悠然见南山”“此中有真意，欲辨已忘言”，情景自然浑融"}, {"tag": "儒道固穷", "lead": "融儒家安贫守节与道家顺应自然旷达", "ex": "“不为五斗米折腰”；《桃花源记》构想“不知有汉，无论魏晋”的理想避秦社会"}, {"tag": "精神家园", "lead": "经萧统与宋代发扬，成士人安顿身心标杆", "ex": "直接滋养唐代王维、孟浩然、韦应物山水田园诗脉；北宋苏轼贬谪中作大量“和陶诗”"}], "extra": ""}, {"id": "lit_13", "no": "13", "title": "《三国演义》 · 虚实与诸葛亮", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "元明清", "oldTier": "T1 · 3次", "pos": "第一部长篇章回历史演义（清代章学诚概括“七分事实，三分虚构”）", "points": [{"tag": "七实三虚", "lead": "依《三国志》大势，以艺术虚构丰满传奇", "ex": "关羽温酒斩华雄、过五关斩六将；诸葛亮草船借箭、借东风，虚实相生增强可读性"}, {"tag": "智绝诸葛", "lead": "集儒家忠贞贤相与神化军事奇谋于一体", "ex": "未出茅庐定三分、舌战群儒、空城计、“鞠躬尽瘁，死而后已”；鲁迅指出局部近于神化“状诸葛之多智而近妖”"}, {"tag": "全景战争", "lead": "重战前政治外交博弈与心理较量，胜于厮杀", "ex": "赤壁之战连环写蒋干中计、苦肉计、借箭、庞统献连环计，推向以弱胜强高潮"}, {"tag": "拥刘反曹", "lead": "寄托清明仁政理想，流露历史分合沧桑", "ex": "“天下大势，分久必合，合久必分”及卷首“滚滚长江东逝水”，深化兴亡苍凉感"}], "extra": ""}, {"id": "lit_14", "no": "14", "title": "《水浒传》 · 结构与林冲塑造", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "元明清", "oldTier": "T1 · 3次", "pos": "第一部白话英雄传奇（转述：金圣叹赞其善于在相似冲突里写出人物性格差异）", "points": [{"tag": "链条结构", "lead": "前七十回单人传奇接力，百川汇入梁山", "ex": "鲁智深大闹野猪林 → 林冲风雪山神庙 → 杨志卖刀 → 武松景阳冈打虎，单线推进又环环相扣"}, {"tag": "流动林冲", "lead": "打破静态定型，写清人物性格随压迫演变", "ex": "高衙内调戏时忍辱 → 野猪林仍抱妥协幻想 → 草料场被焚山神庙听密谋后绝望手刃仇敌"}, {"tag": "犯中求避", "lead": "同类事件对照，精细区分粗豪人物之别", "ex": "武松景阳冈机敏打虎 vs 李逵沂岭狂暴杀四虎；鲁智深粗中有细 vs 李逵天真莽撞"}, {"tag": "纯熟白话", "lead": "北方市井口语提炼，动作细节传神精准", "ex": "“一样人，便还他一样说话”；第十回“那雪正下得紧”；林冲山神庙搬石靠门、拽门杀出"}], "extra": ""}, {"id": "lit_15", "no": "15", "title": "白居易 · 新乐府与讽谕诗", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "唐宋", "oldTier": "T2 · 2027补位", "pos": "中唐新乐府运动领袖，上承《诗经》风雅与杜甫写实精神恢复美刺功能", "points": [{"tag": "为时为事", "lead": "《与元九书》确立系统的现实主义诗论", "ex": "核心主张：“文章合为时而著，歌诗合为事而作”“补察时政，泄导人情”"}, {"tag": "即事名篇", "lead": "彻底摆脱汉魏古题，专写元和现实矛盾", "ex": "《新乐府》《秦中吟》“首句标其目，卒章显其志”；《卖炭翁》揭宫市掠夺、《观刈麦》自省"}, {"tag": "质径直切", "lead": "多用浅显口语白描与鲜明贫富对比", "ex": "“其辞质而径，其言直而切”；《轻肥》富贵宴饮（八珍九酝）直对“衢州人食人”惨状"}, {"tag": "重塑讽谕", "lead": "自编诗集将讽谕诗居首位，兴写实诗潮", "ex": "分讽谕、闲适、感伤、杂律四类，直接带动元稹、张籍、王建等中唐写实群体"}], "extra": ""}, {"id": "lit_16", "no": "16", "title": "唐代古文运动 · 理论与韩柳", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "唐宋", "oldTier": "T2 · 2027补位", "pos": "中唐散文革新运动（转述：苏轼称赞韩愈扭转六朝以来骈文衰微、重振儒道）", "points": [{"tag": "复古革新", "lead": "应对藩镇佛老冲击与儒学复兴诉求", "ex": "借先秦两汉单行散体“假复古之名行革新之实”，扫除六朝以来空洞浮靡的骈文习气"}, {"tag": "明道气盛", "lead": "韩愈、柳宗元建立完整的散文创作理论", "ex": "“文以明道”“辅时及物”；“唯陈言之务去”“师其意不师其辞”；“气盛言宜”“不平则鸣”"}, {"tag": "散破骈偶", "lead": "以长短错落的散体恢复叙事说理功能", "ex": "不拘声病对偶，吸纳古语与时鲜口语做到“文从字顺”，适应政论传记游记需要"}, {"tag": "韩柳双璧", "lead": "风格各擅胜场，奠定唐宋八大家散文格局", "ex": "韩愈雄健汪洋（《师说》批耻于从师、《马说》）；柳宗元峭拔清峻（《捕蛇者说》《永州八记》）"}], "extra": ""}, {"id": "lit_17", "no": "17", "title": "《西厢记》 · 艺术与反礼教", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "元明清", "oldTier": "T2 · 戏曲轮空6年", "pos": "元杂剧爱情最高峰，翻新《莺莺传》与董西厢（“愿普天下有情的都成了眷属”）", "points": [{"tag": "以情抗礼", "lead": "正面否定“父母之命、媒妁之言”包办婚姻", "ex": "撕破老夫人赖婚伪善，打破才子佳人“先功名再合礼”旧套，高举婚姻自主"}, {"tag": "矛盾群像", "lead": "深入恋爱微妙心理冲突，写活性格层次", "ex": "莺莺“闹简”“赖简”内热外冷；张生志诚跳墙；红娘“拷红”巧借礼教信义逼服老夫人"}, {"tag": "五本联套", "lead": "突破元杂剧一本四折及一人独唱成规", "ex": "首创五本二十折长剧结构，末旦轮唱，紧扣佛殿惊艳、解围、赖婚、拷红、送别推进"}, {"tag": "雅兼本色", "lead": "融诗词意境与机智口语，深远影响主情剧", "ex": "《长亭送别》“碧云天，黄花地……总是离人泪”清雅动人，配红娘俏皮宾白，启《牡丹亭》《红楼梦》"}], "extra": ""}, {"id": "lit_18", "no": "18", "title": "《聊斋志异》 · 花妖与批判", "sprint": "S1", "sprintLabel": "S1 主力", "dynasty": "元明清", "oldTier": "T2 · 2027补位", "pos": "清代文言短篇小说高峰（鲁迅赞“用传奇法，而以志怪”，写鬼妖高人一等、刺贪虐入木三分）", "points": [{"tag": "花妖反衬", "lead": "扭转妖异害人旧套，写真纯异类衬世态", "ex": "《婴宁》天真爱笑反衬礼法虚伪；《黄英》种菊自食其力；《阿绣》成人之美"}, {"tag": "刺科举弊", "lead": "嘲讽八股取士荒谬与试官昏庸，寄寒门郁闷", "ex": "《司文郎》盲僧嗅文章斥“帘中人并鼻亦盲矣”；《王子安》写秀才醉梦中举丑态"}, {"tag": "鞭挞贪暴", "lead": "借现实官府与幽冥地狱揭露黑暗、替民伸冤", "ex": "《促织》征蟋蟀逼死人命讥“一人飞升，仙及鸡犬”；《席方平》叹“阴曹之暗昧尤胜于阳间”"}, {"tag": "志怪传奇", "lead": "突破六朝志怪粗陈梗概，诗意与简练合一", "ex": "典雅文言融合山东方言口语，善用诗词意象与含蓄悬念笔法，塑造立体人物性格"}], "extra": ""}, {"id": "lit_19", "no": "19", "title": "李商隐", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "唐宋", "oldTier": "30字兜底", "pos": "晚唐诗巅峰，开宋初西昆体与婉约词", "points": [{"tag": "核心零件", "lead": "无题朦胧多义；晚唐身世怅惘；典丽精工意象", "ex": ""}, {"tag": "例证锚点", "lead": "《无题》（春蚕到死丝方尽）、《锦瑟》（迷蝶/啼鹃/珠泪/玉烟）、《乐游原》", "ex": ""}], "extra": ""}, {"id": "lit_20", "no": "20", "title": "初唐四杰", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "唐宋", "oldTier": "30字兜底", "pos": "王杨卢骆，摆脱齐梁走向盛唐的转折", "points": [{"tag": "核心零件", "lead": "反上官体立风骨；拓展市井边塞题材；奠定五律黏式律", "ex": ""}, {"tag": "例证锚点", "lead": "杨炯《从军行》（宁为百夫长）、王勃《送杜少府》（海内存知己）、卢照邻《长安古意》", "ex": ""}], "extra": ""}, {"id": "lit_21", "no": "21", "title": "《古诗十九首》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "先秦两汉魏晋", "oldTier": "30字兜底", "pos": "东汉文人五言诗巅峰，古人誉“五言之冠冕”", "points": [{"tag": "核心零件", "lead": "游子思妇与生命无常；比兴叠字含蓄；深衷浅貌风格", "ex": ""}, {"tag": "例证锚点", "lead": "《生年不满百》（秉烛夜游）、《涉江采芙蓉》、《迢迢牵牛星》（盈盈/脉脉）", "ex": ""}], "extra": ""}, {"id": "lit_22", "no": "22", "title": "章回小说体制", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "元明清", "oldTier": "30字兜底", "pos": "长篇白话主流，由宋元讲史演进为明清独创", "points": [{"tag": "核心零件", "lead": "民间说话到文人独创；分回对偶回目+末句悬念；韵散结合+线性到网状结构", "ex": ""}, {"tag": "例证锚点", "lead": "《三国》《水浒》（世代累积）→《金瓶梅》（文人独创）→《红楼梦》（网状）", "ex": ""}], "extra": ""}, {"id": "lit_23", "no": "23", "title": "汉乐府", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "先秦两汉魏晋", "oldTier": "30字兜底", "pos": "汉代现实主义叙事高峰，“感于哀乐，缘事而发”", "points": [{"tag": "核心零件", "lead": "直写底层民生苦难；成熟五言叙事诗；对话与服饰细节写人", "ex": ""}, {"tag": "例证锚点", "lead": "《十五从军征》《东门行》《孔雀东南飞》（兰芝严妆殉情）、《陌上桑》罗敷", "ex": ""}], "extra": ""}, {"id": "lit_24", "no": "24", "title": "《西游记》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "元明清", "oldTier": "30字兜底", "pos": "神魔浪漫小说（转述：鲁迅赞其写出神魔亦通人情）", "points": [{"tag": "核心零件", "lead": "极幻中见封建官僚现实；悟空神人猴三性；童真喜剧；三教修心寓言", "ex": ""}, {"tag": "例证锚点", "lead": "大闹天宫（反抗）、天庭等级/坐骑作祟（折射现实）、师徒性格斗嘴、心猿意马", "ex": ""}], "extra": ""}, {"id": "lit_25", "no": "25", "title": "《窦娥冤》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "元明清", "oldTier": "30字兜底", "pos": "关汉卿代表作，元杂剧古典悲剧高峰", "points": [{"tag": "核心零件", "lead": "社会恶势力逼迫链；浪漫“三桩誓愿”；由敬天到斥天觉醒；本色曲词", "ex": ""}, {"tag": "例证锚点", "lead": "赛卢医/张驴儿/桃杌逼供；血溅白练/六月飞雪/亢旱三年；【滚绣球】骂天地", "ex": ""}], "extra": ""}, {"id": "lit_26", "no": "26", "title": "《长恨歌》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "唐宋", "oldTier": "30字兜底", "pos": "白居易长篇歌行代表，借玄宗杨妃写盛衰悲欢", "points": [{"tag": "核心零件", "lead": "政治讽谕与深情同情双重主题；历史惊变转折；实苦接仙境虚幻；七言转韵", "ex": ""}, {"tag": "例证锚点", "lead": "渔阳鼙鼓惊变、马嵬坡惨死；行宫夜雨闻铃；仙界重盟“天长地久有时尽”", "ex": ""}], "extra": ""}, {"id": "lit_27", "no": "27", "title": "李清照", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "唐宋", "oldTier": "30字兜底", "pos": "两宋之交婉约大家，自成“易安体”", "points": [{"tag": "核心零件", "lead": "理论“词别是一家”（严分音律）；南渡前后词风剧变；日常白描炼字", "ex": ""}, {"tag": "例证锚点", "lead": "《词论》；前期《如梦令》（绿肥红瘦）→ 后期《声声慢》十四叠字凄苦苍凉", "ex": ""}], "extra": ""}, {"id": "lit_28", "no": "28", "title": "《左传》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "先秦两汉魏晋", "oldTier": "30字兜底", "pos": "第一部记事完备的编年体史书", "points": [{"tag": "核心零件", "lead": "以《春秋》为纲交代因果（附“君子曰”）；全景写战重外交谋略；行人辞令典雅", "ex": ""}, {"tag": "例证锚点", "lead": "城濮之战（退避三舍）、崤之战；《烛之武退秦师》（写活郑庄公与晋文公）", "ex": ""}], "extra": ""}, {"id": "lit_29", "no": "29", "title": "《桃花扇》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "元明清", "oldTier": "30字兜底", "pos": "孔尚任作，清初戏曲双璧，“借离合之情，写兴亡之感”", "points": [{"tag": "核心零件", "lead": "个人聚散严密嵌入南明覆亡史；血染桃花扇贯穿；破大团圆双双入道", "ex": ""}, {"tag": "例证锚点", "lead": "侯方域与李香君；血溅诗扇/杨龙友点染；张瑶星白云庵撕扇（国在哪里、家在哪里）", "ex": ""}], "extra": ""}, {"id": "lit_30", "no": "30", "title": "《儒林外史》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "元明清", "oldTier": "30字兜底", "pos": "吴敬梓作，成熟长篇讽刺小说，鲁迅称“婉而多讽”", "points": [{"tag": "核心零件", "lead": "冷峻白描不着贬词自露情伪；无中心主角“串珠结构”；批科举与真儒理想", "ex": ""}, {"tag": "例证锚点", "lead": "严监生伸两指为两茎灯草；范进中举胡屠户前倨后恭；王冕、杜少卿对照", "ex": ""}], "extra": ""}, {"id": "lit_31", "no": "31", "title": "《牡丹亭》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "元明清", "oldTier": "30字兜底", "pos": "汤显祖“临川四梦”之首，主情浪漫戏曲典范", "points": [{"tag": "核心零件", "lead": "“以情反理”抗理学礼教；幽明生死梦境交错；雅丽曲词融悲痛谐趣", "ex": ""}, {"tag": "例证锚点", "lead": "《题词》“情不知所起，一往而深”；杜丽娘游园惊梦（《皂罗袍》）死后还魂", "ex": ""}], "extra": ""}, {"id": "lit_32", "no": "32", "title": "王维", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "唐宋", "oldTier": "30字兜底", "pos": "盛唐山水田园诗代表，苏轼赞“诗中有画，画中有诗”", "points": [{"tag": "核心零件", "lead": "光影色彩构图入诗；禅宗无我空观；早年边塞壮朗与晚年辋川冲淡", "ex": ""}, {"tag": "例证锚点", "lead": "《山居秋暝》（明月松间照）、《终南别业》（行到水穷处）、《使至塞上》", "ex": ""}], "extra": ""}, {"id": "lit_33", "no": "33", "title": "《战国策》", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "先秦两汉魏晋", "oldTier": "30字兜底", "pos": "西汉刘向编校，展现战国纵横策士风貌", "points": [{"tag": "核心零件", "lead": "以士人为中心敢于虚构想象；日常小事与寓言讽谏；排比铺张辩丽横肆", "ex": ""}, {"tag": "例证锚点", "lead": "《荆轲刺秦王》（易水饯行、图穷匕见）、邹忌讽齐王、触龙说赵太后", "ex": ""}], "extra": ""}, {"id": "lit_34", "no": "34", "title": "陆游", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "唐宋", "oldTier": "30字兜底", "pos": "南宋中兴四大诗人代表，爱国主义诗宗", "points": [{"tag": "核心零件", "lead": "终生抗敌忧民情怀；梦幻融李白飘逸与杜甫沉郁；工整七律与农村清趣", "ex": ""}, {"tag": "例证锚点", "lead": "《关山月》《书愤》《示儿》《十一月四日风雨大作》（铁马冰河）、《游山西村》", "ex": ""}], "extra": ""}, {"id": "lit_35", "no": "35", "title": "汉代辞赋", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "先秦两汉魏晋", "oldTier": "30字兜底", "pos": "汉代最具代表性文体，韵散兼行、三段演进", "points": [{"tag": "核心零件", "lead": "汉初骚体赋（抒愤）→ 武宣京都大赋（主客问答、铺张扬厉、曲终奏雅）→ 东汉抒情小赋", "ex": ""}, {"tag": "例证锚点", "lead": "贾谊《吊屈原赋》；枚乘《七发》奠基；司马相如《子虚》《上林》；张衡《归田赋》", "ex": ""}], "extra": ""}, {"id": "lit_36", "no": "36", "title": "唐宋诗派补遗", "sprint": "S2", "sprintLabel": "S2 兜底", "dynasty": "唐宋", "oldTier": "30字兜底", "pos": "防偏题盲区：边塞/韩孟 + 江西诗派/中兴四大诗人", "points": [{"tag": "核心零件", "lead": "高适悲壮与岑参奇丽；韩孟奇险与李贺长吉体；黄庭坚“点铁夺胎”与吕本中“活法”；中兴扫江西枯燥", "ex": ""}, {"tag": "例证锚点", "lead": "高适《燕歌行》、岑参《白雪歌》、李贺“黑云压城”；杨万里“诚斋体”、范成大田园", "ex": ""}], "extra": ""}];
+  const GOLD_16 = ["沉郁顿挫", "诗史", "赋、比、兴", "不虚美，不隐恶", "互见法", "发愤著书", "史家之绝唱，无韵之离骚", "寓言十九", "文以气为主", "清水出芙蓉，天然去雕饰", "以诗为词 / 以文为词", "七分事实，三分虚构", "状诸葛之多智而近妖", "用传奇法，而以志怪", "感于哀乐，缘事而发", "词别是一家"];
+  const STORE_KEY = 'lit706_sprint_v1';
+
+  let state = {
+    dark: false,
+    tier: 'all',
+    dynasty: 'all',
+    query: '',
+    mastered: {},   // id -> true
+    missed: {},     // id -> [idx, ...]
+    maskMode: 'blind', // 'blind' | 'hard' | 'open'
+    goldMasked: false
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (saved && typeof saved === 'object') {
+      state.dark = !!saved.dark;
+      state.mastered = saved.mastered || {};
+      state.missed = saved.missed || {};
+      if (saved.maskMode) state.maskMode = saved.maskMode;
+    }
+  } catch (e) {}
+
+  function applyThemeMeta() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (state.dark) {
+      document.documentElement.setAttribute('data-mode', 'dark');
+      if (meta) meta.setAttribute('content', '#141413');
+    } else {
+      document.documentElement.removeAttribute('data-mode');
+      if (meta) meta.setAttribute('content', '#faf9f5');
+    }
+  }
+  applyThemeMeta();
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        dark: state.dark,
+        mastered: state.mastered,
+        missed: state.missed,
+        maskMode: state.maskMode
+      }));
+    } catch (e) {}
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function getMissed(id) {
+    return Array.isArray(state.missed[id]) ? state.missed[id] : [];
+  }
+
+  function toggleMissed(id, idx) {
+    const cur = getMissed(id).slice();
+    const pos = cur.indexOf(idx);
+    if (pos >= 0) cur.splice(pos, 1);
+    else cur.push(idx);
+    if (cur.length) state.missed[id] = cur;
+    else delete state.missed[id];
+    saveState();
+    updateStats();
+  }
+
+  function toggleMastered(id) {
+    if (state.mastered[id]) delete state.mastered[id];
+    else state.mastered[id] = true;
+    saveState();
+    updateStats();
+  }
+
+  function updateStats() {
+    const s1Done = LIT_DATA.filter(x => x.sprint === 'S1' && state.mastered[x.id]).length;
+    const s2Done = LIT_DATA.filter(x => x.sprint === 'S2' && state.mastered[x.id]).length;
+    const missedPts = Object.values(state.missed).reduce((acc, a) => acc + (Array.isArray(a) ? a.length : 0), 0);
+    const missedItems = LIT_DATA.filter(x => getMissed(x.id).length > 0).length;
+
+    document.getElementById('stS1Done').textContent = `${s1Done} / 18`;
+    document.getElementById('stS2Done').textContent = `${s2Done} / 18`;
+    document.getElementById('stMissedCnt').textContent = String(missedPts);
+    document.getElementById('deckMissedDesc').textContent = `当前 ${missedItems} 篇有标漏记录`;
+  }
+
+  function getFilteredList() {
+    const q = state.query.trim().toLowerCase();
+    return LIT_DATA.filter(item => {
+      if (state.tier === 'S1' && item.sprint !== 'S1') return false;
+      if (state.tier === 'S2' && item.sprint !== 'S2') return false;
+      if (state.tier === 'missed' && getMissed(item.id).length === 0) return false;
+      if (state.dynasty !== 'all' && item.dynasty !== state.dynasty) return false;
+      if (q) {
+        const hay = [
+          item.no, item.title, item.dynasty, item.pos, item.extra,
+          ...item.points.map(p => `${p.tag} ${p.lead} ${p.ex}`)
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  let allExpanded = false;
+
+  function renderBrowse() {
+    updateStats();
+    const list = getFilteredList();
+    const wrap = document.getElementById('browseList');
+    wrap.innerHTML = '';
+
+    if (!list.length) {
+      wrap.innerHTML = '<div style="text-align:center;color:var(--text-3);padding:32px 12px;font-size:13px;">当前筛选下没有匹配篇目。</div>';
+      return;
+    }
+
+    list.forEach(item => {
+      const mList = getMissed(item.id);
+      const isMastered = !!state.mastered[item.id];
+      const card = document.createElement('div');
+      card.className = 'l-card' + (isMastered ? ' is-mastered' : '') + (mList.length ? ' has-missed' : '') + (allExpanded ? ' expanded' : '');
+
+      const statusBadge = mList.length
+        ? `<span class="badge missed">漏 ${mList.length}</span>`
+        : (isMastered ? `<span class="badge mastered">已过关</span>` : '');
+
+      const ptsHtml = item.points.map((pt, idx) => {
+        const isM = mList.includes(idx);
+        return `
+          <button type="button" class="pt-row ${isM ? 'is-missed' : ''}" data-id="${item.id}" data-idx="${idx}">
+            <div class="pt-main">
+              <div class="pt-top">
+                <span class="pt-tag ${item.sprint === 'S2' ? 's2' : ''}">${esc(pt.tag)}</span>
+                <span class="pt-lead">${esc(pt.lead)}</span>
+              </div>
+              ${pt.ex ? `<div class="pt-ex">${esc(pt.ex)}</div>` : ''}
+            </div>
+            <span class="pt-flag">${isM ? '已标漏' : '记漏'}</span>
+          </button>`;
+      }).join('');
+
+      card.innerHTML = `
+        <button type="button" class="l-head">
+          <div class="l-head-l">
+            <span class="l-no ${item.sprint === 'S2' ? 's2' : ''}">${item.no}</span>
+            <span class="l-title">${esc(item.title)}</span>
+          </div>
+          <div class="l-head-r">
+            ${statusBadge}
+            <span class="badge ${item.sprint === 'S1' ? 's1' : 's2'}">${item.sprintLabel}</span>
+            <svg class="l-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </button>
+        <div class="l-body">
+          <div class="l-meta-row">
+            <span>${esc(item.dynasty)}</span>
+            <span>${esc(item.oldTier)}</span>
+          </div>
+          <div class="l-pos">${esc(item.pos)}</div>
+          <div class="pt-list">${ptsHtml}</div>
+          ${item.extra ? `<div class="extra-box"><strong>单切口防词穷：</strong>${esc(item.extra)}</div>` : ''}
+          <div class="card-foot-actions">
+            <button type="button" class="sm-btn ${isMastered ? 'active-ok' : ''}" data-action="master" data-id="${item.id}">
+              ${isMastered ? '已过关（点此取消）' : '标记已过关'}
+            </button>
+            <button type="button" class="sm-btn" data-action="drill" data-id="${item.id}">单独盲测此篇</button>
+          </div>
+        </div>`;
+
+      card.querySelector('.l-head').addEventListener('click', () => {
+        card.classList.toggle('expanded');
+      });
+
+      card.querySelectorAll('.pt-row').forEach(btn => {
+        btn.addEventListener('click', () => {
+          toggleMissed(btn.dataset.id, Number(btn.dataset.idx));
+          renderBrowsePreserveScroll(item.id);
+        });
+      });
+
+      card.querySelector('[data-action="master"]').addEventListener('click', () => {
+        toggleMastered(item.id);
+        renderBrowsePreserveScroll(item.id);
+      });
+
+      card.querySelector('[data-action="drill"]').addEventListener('click', () => {
+        startRecite([item], 0);
+      });
+
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderBrowsePreserveScroll(keepExpandedId) {
+    const view = document.getElementById('viewBrowse');
+    const st = view.scrollTop;
+    const expandedIds = new Set();
+    document.querySelectorAll('#browseList .l-card.expanded [data-action="master"]').forEach(el => {
+      expandedIds.add(el.dataset.id);
+    });
+    if (keepExpandedId) expandedIds.add(keepExpandedId);
+    renderBrowse();
+    document.querySelectorAll('#browseList .l-card').forEach(card => {
+      const m = card.querySelector('[data-action="master"]');
+      if (m && expandedIds.has(m.dataset.id)) card.classList.add('expanded');
+    });
+    view.scrollTop = st;
+  }
+
+  // Filter Events
+  document.getElementById('tierPills').addEventListener('click', e => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.tier = btn.dataset.tier;
+    document.querySelectorAll('#tierPills .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderBrowse();
+  });
+
+  document.getElementById('dynPills').addEventListener('click', e => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.dynasty = btn.dataset.dyn;
+    document.querySelectorAll('#dynPills .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderBrowse();
+  });
+
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  searchInput.addEventListener('input', () => {
+    state.query = searchInput.value;
+    searchClear.classList.toggle('show', state.query.length > 0);
+    renderBrowse();
+  });
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    state.query = '';
+    searchClear.classList.remove('show');
+    renderBrowse();
+  });
+
+  document.getElementById('expandAllBtn').addEventListener('click', () => {
+    allExpanded = !allExpanded;
+    renderBrowse();
+  });
+
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    state.dark = !state.dark;
+    applyThemeMeta();
+    saveState();
+  });
+
+  // iPhone Safari add-to-home-screen hint
+  try {
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    if (isIos && !isStandalone && !localStorage.getItem('lit706_ios_tip_closed')) {
+      document.getElementById('iosTip').classList.add('show');
+    }
+    document.getElementById('iosTipClose').addEventListener('click', () => {
+      document.getElementById('iosTip').classList.remove('show');
+      localStorage.setItem('lit706_ios_tip_closed', '1');
+    });
+  } catch (e) {}
+
+  // ── Recite Engine ──
+  let reciteQueue = [];
+  let reciteIdx = 0;
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    if (tabId === 'viewTools') renderTools();
+    if (tabId === 'viewBrowse') renderBrowse();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  function startRecite(pool, startIdx = 0) {
+    if (!pool.length) {
+      showToast('当前范围暂无题目');
+      return;
+    }
+    reciteQueue = pool.slice();
+    reciteIdx = startIdx;
+    switchTab('viewRecite');
+    document.getElementById('reciteSetup').style.display = 'none';
+    document.getElementById('reciteStage').classList.add('active');
+    renderReciteCard();
+  }
+
+  document.getElementById('quickReciteBtn').addEventListener('click', () => {
+    startRecite(getFilteredList(), 0);
+  });
+
+  document.querySelectorAll('[data-deck]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.deck;
+      let pool = [];
+      if (k === 'S1') pool = LIT_DATA.filter(x => x.sprint === 'S1');
+      else if (k === 'S2') pool = LIT_DATA.filter(x => x.sprint === 'S2');
+      else if (k === 'missed') pool = LIT_DATA.filter(x => getMissed(x.id).length > 0);
+      else {
+        pool = LIT_DATA.slice().sort(() => Math.random() - 0.5);
+      }
+      startRecite(pool, 0);
+    });
+  });
+
+  document.getElementById('reciteBackBtn').addEventListener('click', () => {
+    document.getElementById('reciteStage').classList.remove('active');
+    document.getElementById('reciteSetup').style.display = 'block';
+    updateStats();
+  });
+
+  document.querySelectorAll('.mask-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.maskMode = btn.dataset.mask;
+      saveState();
+      document.querySelectorAll('.mask-btn').forEach(b => b.classList.toggle('active', b.dataset.mask === state.maskMode));
+      renderReciteCard();
+    });
+  });
+
+  document.getElementById('revealAllBtn').addEventListener('click', () => {
+    document.querySelectorAll('#reciteCard .rc-revealable').forEach(el => el.classList.add('revealed'));
+  });
+
+  function renderReciteCard() {
+    document.querySelectorAll('.mask-btn').forEach(b => b.classList.toggle('active', b.dataset.mask === state.maskMode));
+    const item = reciteQueue[reciteIdx];
+    document.getElementById('reciteProg').textContent = `${reciteIdx + 1} / ${reciteQueue.length}`;
+
+    const isHard = state.maskMode === 'hard';
+    const isOpen = state.maskMode === 'open';
+    const mList = getMissed(item.id);
+
+    const ptsHtml = item.points.map((pt, idx) => {
+      const isM = mList.includes(idx);
+      const tagBlur = isHard && !isOpen ? 'masked-blur' : '';
+      const bodyBlur = !isOpen ? 'masked-blur' : '';
+      return `
+        <div class="pt-row rc-revealable ${isOpen ? 'revealed' : ''} ${isM ? 'is-missed' : ''}" data-idx="${idx}">
+          <div class="pt-main">
+            <div class="pt-top">
+              <span class="pt-tag ${item.sprint === 'S2' ? 's2' : ''} ${tagBlur}">${esc(pt.tag)}</span>
+              <span class="pt-lead ${bodyBlur}">${esc(pt.lead)}</span>
+              ${!isOpen ? '<span class="tap-hint">点此翻开核对</span>' : ''}
+            </div>
+            ${pt.ex ? `<div class="pt-ex ${bodyBlur}">${esc(pt.ex)}</div>` : ''}
+          </div>
+          <button type="button" class="pt-flag rc-flag-btn" data-idx="${idx}">${isM ? '已标漏' : '记漏'}</button>
+        </div>`;
+    }).join('');
+
+    const cardEl = document.getElementById('reciteCard');
+    cardEl.innerHTML = `
+      <div class="rc-head">
+        <div class="rc-title">${item.no} · ${esc(item.title)}</div>
+        <span class="badge ${item.sprint === 'S1' ? 's1' : 's2'}">${item.sprintLabel}</span>
+      </div>
+      <div class="rc-sub">${esc(item.dynasty)} · ${esc(item.oldTier)}</div>
+      <div class="l-pos rc-revealable ${isOpen ? 'revealed' : ''}">
+        <span class="${!isOpen ? 'masked-blur' : ''}">${esc(item.pos)}</span>
+      </div>
+      <div class="pt-list">${ptsHtml}</div>
+      ${item.extra ? `<div class="extra-box rc-revealable ${isOpen ? 'revealed' : ''}"><strong>单切口防词穷：</strong><span class="${!isOpen ? 'masked-blur' : ''}">${esc(item.extra)}</span></div>` : ''}
+    `;
+
+    cardEl.querySelectorAll('.rc-revealable').forEach(el => {
+      el.addEventListener('click', e => {
+        if (e.target.closest('.rc-flag-btn')) return;
+        el.classList.toggle('revealed');
+      });
+    });
+
+    cardEl.querySelectorAll('.rc-flag-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const idx = Number(btn.dataset.idx);
+        toggleMissed(item.id, idx);
+        const row = btn.closest('.pt-row');
+        const nowM = getMissed(item.id).includes(idx);
+        row.classList.toggle('is-missed', nowM);
+        btn.textContent = nowM ? '已标漏' : '记漏';
+      });
+    });
+  }
+
+  function advanceRecite() {
+    if (reciteIdx < reciteQueue.length - 1) {
+      reciteIdx++;
+      renderReciteCard();
+    } else {
+      showToast('本组全部抽背完成');
+    }
+  }
+
+  document.getElementById('judgeHard').addEventListener('click', () => {
+    const item = reciteQueue[reciteIdx];
+    delete state.mastered[item.id];
+    saveState();
+    if (reciteQueue.length > 1 && reciteIdx < reciteQueue.length - 1) {
+      reciteQueue.push(item);
+    }
+    showToast('已加入本轮重抽队列');
+    advanceRecite();
+  });
+
+  document.getElementById('judgeMid').addEventListener('click', () => {
+    showToast('继续下一篇');
+    advanceRecite();
+  });
+
+  document.getElementById('judgeEasy').addEventListener('click', () => {
+    const item = reciteQueue[reciteIdx];
+    state.mastered[item.id] = true;
+    saveState();
+    updateStats();
+    showToast('已标为滚瓜烂熟');
+    advanceRecite();
+  });
+
+  document.getElementById('prevCardBtn').addEventListener('click', () => {
+    if (reciteIdx > 0) { reciteIdx--; renderReciteCard(); }
+  });
+  document.getElementById('nextCardBtn').addEventListener('click', () => {
+    if (reciteIdx < reciteQueue.length - 1) { reciteIdx++; renderReciteCard(); }
+  });
+
+  // ── Toolkit View ──
+  function renderTools() {
+    const gWrap = document.getElementById('goldGrid');
+    gWrap.innerHTML = '';
+    GOLD_16.forEach(txt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gold-chip' + (state.goldMasked ? ' hidden-chip' : '');
+      btn.textContent = txt;
+      btn.addEventListener('click', () => {
+        btn.classList.toggle('hidden-chip');
+      });
+      gWrap.appendChild(btn);
+    });
+
+    const mWrap = document.getElementById('missedSummaryWrap');
+    const missedItems = LIT_DATA.filter(x => getMissed(x.id).length > 0);
+    if (!missedItems.length) {
+      mWrap.textContent = '目前没有标漏的零件条。在清单或抽背时遇到想不起的一条，点一下“记漏”就会汇集到这里。';
+    } else {
+      mWrap.innerHTML = missedItems.map(item => {
+        const tags = getMissed(item.id).map(i => item.points[i]?.tag || '').filter(Boolean).join('、');
+        return `<div style="margin-bottom:5px;"><strong>${item.no} ${esc(item.title)}</strong>：漏 [${esc(tags)}]</div>`;
+      }).join('');
+    }
+  }
+
+  document.getElementById('toggleGoldMaskBtn').addEventListener('click', () => {
+    state.goldMasked = !state.goldMasked;
+    document.getElementById('toggleGoldMaskBtn').textContent = state.goldMasked ? '全部显示' : '遮住自测';
+    renderTools();
+  });
+
+  document.getElementById('clearMissedBtn').addEventListener('click', () => {
+    if (confirm('确定清空全部标漏记录吗？')) {
+      state.missed = {};
+      saveState();
+      updateStats();
+      renderTools();
+      showToast('已清空标漏记录');
+    }
+  });
+
+  // ── Version & SW ──
+  const APP_VERSION = '1.0.0';
+  const vBadge = document.getElementById('appVersionBadge');
+  vBadge.addEventListener('click', async () => {
+    if (location.protocol === 'file:') {
+      showToast(`当前为本地离线版本 ${APP_VERSION}`);
+      return;
+    }
+    try {
+      const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const d = await res.json();
+      if (d && d.version && d.version !== APP_VERSION) {
+        vBadge.textContent = `发现新版 ${d.version} · 正在刷新`;
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(d.version), { updateViaCache: 'none' });
+          await reg.update();
+          if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+        setTimeout(() => location.reload(), 400);
+      } else {
+        showToast(`已是最新版本 ${APP_VERSION}`);
+      }
+    } catch (e) {
+      showToast('当前处于离线模式');
+    }
+  });
+
+  renderBrowse();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js?v=' + APP_VERSION, { updateViaCache: 'none' }).catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
