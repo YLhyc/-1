@@ -304,6 +304,17 @@
       background: var(--surface);
       border-radius: 10px;
       border: 0.5px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .order-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 4px;
+      background: var(--surface);
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
       margin-bottom: 12px;
     }
 
@@ -316,6 +327,10 @@
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
     }
 
     .limit-btn.active {
@@ -907,6 +922,44 @@
 
     .leech-row:first-of-type { border-top: 0; }
 
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .backup-btn {
+      width: 100%;
+      height: 34px;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .backup-btn.primary {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .backup-box {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      margin: 10px 0;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.45;
+      outline: none;
+    }
+
+    .backup-box:focus { border-color: var(--border-strong); }
+
     /* ── Bottom Floating Tabbar (Words A3 Style) ── */
     .app-tabbar {
       position: fixed;
@@ -1101,6 +1154,17 @@
           <button class="limit-btn" data-limit="0">全部</button>
         </div>
 
+        <div class="order-row" id="orderRow" role="group" aria-label="出题顺序">
+          <button type="button" class="limit-btn active" data-order="seq">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            顺序识记
+          </button>
+          <button type="button" class="limit-btn" data-order="rand">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line></svg>
+            乱序识记
+          </button>
+        </div>
+
         <button class="primary-cta" id="startTodayBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="6 3 20 12 6 21 6 3"></polygon>
@@ -1260,6 +1324,21 @@
         <div class="prog-title">新字筛选池统计</div>
         <div id="poolStatsSummary" style="font-size:13px;color:var(--text-2);margin-bottom:10px;"></div>
         <button class="util-btn" id="resetPoolSkipBtn">重测已跳过的候选字</button>
+      </div>
+
+      <div class="prog-panel">
+        <div class="prog-title">进度备份与恢复</div>
+        <div id="backupMetaSummary" style="font-size:12px;color:var(--text-2);margin-bottom:10px;"></div>
+        <div class="backup-actions">
+          <button type="button" class="util-btn backup-btn primary" id="exportCopyBtn">复制备份码</button>
+          <button type="button" class="util-btn backup-btn" id="exportFileBtn">下载备份文件</button>
+        </div>
+        <textarea class="backup-box" id="backupText" placeholder="点「复制备份码」会生成到这里，可存备忘录或发给我读取；恢复时粘贴到这里再点「从备份码恢复」..."></textarea>
+        <div class="backup-actions">
+          <button type="button" class="util-btn backup-btn" id="importTextBtn">从备份码恢复</button>
+          <button type="button" class="util-btn backup-btn" id="importFileBtn">从 JSON 文件导入</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
       </div>
 
       <div class="prog-panel">
@@ -3674,12 +3753,21 @@
             daily: parsed.daily || {},
             dark: !!parsed.dark,
             limit: parsed.limit === undefined ? 30 : parsed.limit,
+            order: parsed.order === 'rand' ? 'rand' : 'seq',
             pool: parsed.pool || {},
             savedSession: parsed.savedSession || null
           };
         } catch (e) {
-          return { meta: {}, daily: {}, dark: false, limit: 30, pool: {}, savedSession: null };
+          return { meta: {}, daily: {}, dark: false, limit: 30, order: 'seq', pool: {}, savedSession: null };
         }
+      }
+
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
       }
 
       const DECK_MAP = new Map(DECK_DATA.map(i => [i.id, i]));
@@ -3859,6 +3947,9 @@
         document.querySelectorAll('#limitRow .limit-btn').forEach(btn => {
           btn.classList.toggle('active', Number(btn.dataset.limit) === state.limit);
         });
+        document.querySelectorAll('#orderRow .limit-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.order === state.order);
+        });
 
         // Decks
         const decks = [
@@ -3925,6 +4016,14 @@
       document.querySelectorAll('#limitRow .limit-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.limit = Number(btn.dataset.limit);
+          saveState();
+          renderToday();
+        });
+      });
+
+      document.querySelectorAll('#orderRow .limit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.order = btn.dataset.order === 'rand' ? 'rand' : 'seq';
           saveState();
           renderToday();
         });
@@ -4043,6 +4142,9 @@
         if (pool.length === 0) {
           showToast('该组已全部过关或暂无错题');
           return;
+        }
+        if (mode !== 'pool_screen' && state.order === 'rand') {
+          shuffleArray(pool);
         }
 
         session = {
@@ -4373,11 +4475,7 @@
       document.getElementById('shuffleSessionBtn').addEventListener('click', () => {
         if (session.done || session.idx >= session.entries.length - 1) return;
         const head = session.entries.slice(0, session.idx);
-        const tail = session.entries.slice(session.idx);
-        for (let i = tail.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [tail[i], tail[j]] = [tail[j], tail[i]];
-        }
+        const tail = shuffleArray(session.entries.slice(session.idx));
         session.entries = head.concat(tail);
         session.shown = false;
         persistSession();
@@ -4569,6 +4667,8 @@
           `候选 ${pTotal} 字 · 待筛 ${pRest} 字 · 已跳过 ${pSkipped} 字 · 已汇入主库 ${pAdded} 字`;
         const resetSkipBtn = document.getElementById('resetPoolSkipBtn');
         resetSkipBtn.disabled = pSkipped === 0;
+        document.getElementById('backupMetaSummary').textContent =
+          `当前本机已记录 ${Object.keys(state.meta).length} 字识记轨迹 · ${Object.keys(state.pool).length} 字筛选状态`;
 
         const leeches = getAllActiveItems()
           .map(item => ({ item, meta: state.meta[item.id] }))
@@ -4618,6 +4718,124 @@
         }
       });
 
+      // ── Backup Export & Restore ──
+      const backupTextEl = document.getElementById('backupText');
+      function buildBackupPayload() {
+        return JSON.stringify({
+          app: '706-trad-pwa',
+          version: APP_VERSION,
+          exportedAt: new Date().toISOString(),
+          state: {
+            meta: state.meta,
+            daily: state.daily,
+            limit: state.limit,
+            order: state.order,
+            pool: state.pool,
+            savedSession: state.savedSession
+          }
+        });
+      }
+
+      document.getElementById('exportCopyBtn').addEventListener('click', async () => {
+        const payload = buildBackupPayload();
+        backupTextEl.value = payload;
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(payload);
+            copied = true;
+          } catch (e) {}
+        }
+        if (!copied) {
+          backupTextEl.focus();
+          backupTextEl.select();
+          try { copied = document.execCommand('copy'); } catch (e) {}
+        }
+        const mCnt = Object.keys(state.meta).length;
+        const pCnt = Object.keys(state.pool).length;
+        showToast(copied ? `已复制备份码（${mCnt} 识记 / ${pCnt} 筛选）` : '已生成备份码，请在下方长按全选复制');
+      });
+
+      document.getElementById('exportFileBtn').addEventListener('click', () => {
+        const payload = buildBackupPayload();
+        backupTextEl.value = payload;
+        const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `706繁体进度备份_${todayKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已导出 JSON 备份文件');
+      });
+
+      function isPlainObj(v) {
+        return !!v && typeof v === 'object' && !Array.isArray(v);
+      }
+
+      function applyBackupPayload(raw) {
+        const text = String(raw || '').trim();
+        if (!text) {
+          showToast('请先粘贴备份码或选择文件');
+          return;
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (e) {
+          showToast('备份码格式无效，无法解析');
+          return;
+        }
+        const src = isPlainObj(parsed && parsed.state) ? parsed.state : parsed;
+        if (!isPlainObj(src) || !isPlainObj(src.meta) || !isPlainObj(src.pool)) {
+          showToast('不是有效的 706繁体 进度备份');
+          return;
+        }
+        const mCnt = Object.keys(src.meta).length;
+        const pCnt = Object.keys(src.pool).length;
+        const when = parsed.exportedAt ? String(parsed.exportedAt).slice(0, 16).replace('T', ' ') : '未知时间';
+        if (!confirm(`识别到备份（${mCnt} 字识记轨迹 · ${pCnt} 字筛选状态 · 导出于 ${when}），确认恢复并覆盖当前本机进度吗？`)) {
+          return;
+        }
+        state.meta = src.meta;
+        state.daily = isPlainObj(src.daily) ? src.daily : {};
+        state.pool = src.pool;
+        if (src.limit !== undefined) {
+          const lim = Number(src.limit);
+          if ([0, 15, 30, 60].includes(lim)) state.limit = lim;
+        }
+        if (src.order === 'rand' || src.order === 'seq') state.order = src.order;
+        state.savedSession = isPlainObj(src.savedSession) ? src.savedSession : null;
+        saveState();
+        renderToday();
+        renderLibrary();
+        renderProgress();
+        showToast(`已恢复（${mCnt} 识记 / ${pCnt} 筛选）`);
+      }
+
+      document.getElementById('importTextBtn').addEventListener('click', () => {
+        applyBackupPayload(backupTextEl.value);
+      });
+
+      const importFileInput = document.getElementById('importFileInput');
+      document.getElementById('importFileBtn').addEventListener('click', () => {
+        importFileInput.value = '';
+        importFileInput.click();
+      });
+      importFileInput.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const content = String((ev && ev.target && ev.target.result) || '');
+          backupTextEl.value = content;
+          applyBackupPayload(content);
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
       // Theme Toggle
       document.getElementById('themeBtn').addEventListener('click', () => {
         state.dark = !state.dark;
@@ -4627,7 +4845,7 @@
       });
 
       // ── Version Display & Update Checker (Words Style) ──
-      const APP_VERSION = '2.5.0';
+      const APP_VERSION = '2.6.0';
       const versionBadge = document.getElementById('appVersionBadge');
 
       function compareVersions(a, b) {
