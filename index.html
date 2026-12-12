@@ -2626,10 +2626,54 @@
   html[data-theme="dark"] .hf-cram-cn { color:#cbd5e1; }
   html[data-theme="dark"] .hf-cram-icon-btn { background:rgba(56,189,248,.14); border-color:rgba(56,189,248,.28); color:#7dd3fc; }
   html[data-theme="dark"] .hf-cram-slash-btn { background:rgba(6,78,59,.36); border-color:rgba(52,211,153,.34); color:#6ee7b7; }
+  /* v2.4.5 polish: compact setup, reveal motion, target highlight, trick highlight, 3-key utility, live nav controls */
+  @keyframes hfRevealUp {
+    from { opacity:0; transform:translateY(6px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  #view-highfreq .vocab-card.revealed .vc-phase2-content { animation:hfRevealUp 180ms ease-out both; }
+  #view-highfreq .vocab-card.hf-fast-card::before { content:'秒删'; background:#dcfce7; color:#15803d; }
+  #view-highfreq .vocab-card.hf-fast-card::after { content:'留住'; background:#fee2e2; color:#dc2626; }
+  #view-highfreq .hf-utility-3 { grid-template-columns:repeat(3, minmax(0,1fr)) !important; max-width:300px !important; }
+  .hf-nav-actions { display:inline-flex; align-items:center; gap:6px; flex:none; }
+  .hf-nav-pill-btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:3px; height:30px; padding:0 9px;
+    border-radius:999px; border:1px solid rgba(15,23,42,.12); background:rgba(255,255,255,.78);
+    color:var(--ink,#1d1d1f); font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+  }
+  .hf-nav-pill-btn.active, .hf-nav-pill-btn.is-fast { border-color:rgba(5,122,157,.32); background:rgba(5,122,157,.11); color:#0369a1; }
+  .hf-nav-swap { opacity:.7; font-size:11px; }
+  .hf-setup-compact { padding-top:6px !important; }
+  .hf-setup-compact .hf-battle-card { margin:0 0 8px; padding:9px 11px; }
+  .hf-mode-seg {
+    display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; border-radius:13px;
+    background:rgba(15,23,42,.05); margin:0 0 8px;
+  }
+  .hf-mode-seg-btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:8px 8px;
+    border-radius:10px; border:none; background:transparent; color:#475569;
+    font-size:12.5px; font-weight:750; cursor:pointer; transition:all 140ms ease;
+  }
+  .hf-mode-seg-btn em { font-style:normal; font-size:10.5px; font-weight:600; opacity:.72; }
+  .hf-mode-seg-btn.active { background:#fff; color:#0369a1; box-shadow:0 2px 8px rgba(15,23,42,.08); }
+  .hf-filter-compact { grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:0 0 9px; }
+  .hf-filter-compact .hf-filter-chip { padding:7px 7px; font-size:11.5px; }
+  .hf-avail-compact { margin:6px 0 8px !important; font-size:11.5px !important; }
+  .hf-core-meta-foot { margin-top:6px; font-size:11px; color:#64748b; line-height:1.35; }
+  .hf-trick-hl { background:rgba(245,158,11,.22); color:#92400e; padding:1px 4px; border-radius:5px; font-weight:800; }
+  .hf-ex-hl { background:rgba(14,165,233,.18); color:#0369a1; padding:0 3px; border-radius:4px; font-weight:750; }
+  html[data-theme="dark"] .hf-nav-pill-btn { background:rgba(30,41,59,.84); border-color:rgba(148,163,184,.2); color:#e2e8f0; }
+  html[data-theme="dark"] .hf-nav-pill-btn.active, html[data-theme="dark"] .hf-nav-pill-btn.is-fast { background:rgba(14,116,144,.32); border-color:rgba(56,189,248,.36); color:#7dd3fc; }
+  html[data-theme="dark"] .hf-mode-seg { background:rgba(15,23,42,.55); }
+  html[data-theme="dark"] .hf-mode-seg-btn { color:#94a3b8; }
+  html[data-theme="dark"] .hf-mode-seg-btn.active { background:rgba(30,41,59,.96); color:#7dd3fc; }
+  html[data-theme="dark"] .hf-core-meta-foot { color:#94a3b8; }
+  html[data-theme="dark"] .hf-trick-hl { background:rgba(245,158,11,.26); color:#fde68a; }
+  html[data-theme="dark"] .hf-ex-hl { background:rgba(56,189,248,.22); color:#7dd3fc; }
 </style>
-<link rel="stylesheet" href="desktop-layout.css?v=2.4.4">
-<link rel="stylesheet" href="theme.css?v=2.4.4">
-<script src="theme-core.js?v=2.4.4"></script>
+<link rel="stylesheet" href="desktop-layout.css?v=2.4.5">
+<link rel="stylesheet" href="theme.css?v=2.4.5">
+<script src="theme-core.js?v=2.4.5"></script>
 </head>
 <body>
 <div class="update-banner" id="updateBanner" role="status" aria-live="polite" aria-atomic="true" onclick="checkForAppUpdate()">正在检查应用更新…</div>
@@ -2823,12 +2867,15 @@
 <div id="view-highfreq" class="app-page" style="display:none;">
   <div class="nav-bar">
     <button class="nav-back" aria-label="返回今日" onclick="appBackTo('home')"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></button>
-    <span class="nav-title">真题高频 560 词</span>
-    <button type="button" class="hf-nav-trash-btn" onclick="HighFreqPool.openTrash()" aria-label="已移出回收站">
-      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-      <span>回收站</span>
-      <b id="hfNavTrashCount">0</b>
-    </button>
+    <span class="nav-title">真题高频 560</span>
+    <div class="hf-nav-actions">
+      <button type="button" id="hfNavModeBtn" class="hf-nav-pill-btn" style="display:none;" onclick="HighFreqPool.toggleStudyModeLive()" title="无损切换快筛/精背模式"></button>
+      <button type="button" id="hfNavAudioBtn" class="hf-nav-pill-btn" onclick="HighFreqPool.toggleAutoAudio()" aria-label="切换自动朗读" title="切词自动朗读"></button>
+      <button type="button" class="hf-nav-trash-btn" onclick="HighFreqPool.openTrash()" aria-label="已移出回收站">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <b id="hfNavTrashCount">0</b>
+      </button>
+    </div>
   </div>
   <div id="highFreqContainer"></div>
 </div>
@@ -3191,17 +3238,17 @@
 </div>
 <div id="sprintPrintZone" style="display:none;"></div>
 
-<script src="review-core.js?v=2.4.4"></script>
-<script src="sprint-vocab-data.js?v=2.4.4"></script>
-<script src="highfreq-vocab-data.js?v=2.4.4"></script>
-<script src="highfreq-pool.js?v=2.4.4"></script>
-<script src="sync-core.js?v=2.4.4"></script>
-<script src="focus-core.js?v=2.4.4"></script>
-<script src="study-copy.js?v=2.4.4"></script>
-<script src="word-network.js?v=2.4.4"></script>
-<script src="sprint-export.js?v=2.4.4"></script>
-<script src="audio-cache.js?v=2.4.4"></script>
-<script src="ui-motion.js?v=2.4.4"></script>
+<script src="review-core.js?v=2.4.5"></script>
+<script src="sprint-vocab-data.js?v=2.4.5"></script>
+<script src="highfreq-vocab-data.js?v=2.4.5"></script>
+<script src="highfreq-pool.js?v=2.4.5"></script>
+<script src="sync-core.js?v=2.4.5"></script>
+<script src="focus-core.js?v=2.4.5"></script>
+<script src="study-copy.js?v=2.4.5"></script>
+<script src="word-network.js?v=2.4.5"></script>
+<script src="sprint-export.js?v=2.4.5"></script>
+<script src="audio-cache.js?v=2.4.5"></script>
+<script src="ui-motion.js?v=2.4.5"></script>
 <script>
 window.onerror = function(msg, url, line, col, err) {
   try { console.error('App error:', msg, line, col, err); } catch(e) {}
@@ -3286,8 +3333,8 @@ function loadHB(cb) {
 }
 var AUDIO_MAP = {"0": [0, 0], "1": [1, 0], "2": [2, 0], "3": [3, 0], "4": [4, 0], "5": [5, 0], "6": [6, 0], "7": [7, 0], "8": [8, 0], "9": [9, 0], "10": [10, 0], "11": [11, 0], "12": [12, 0], "13": [13, 0], "14": [14, 0], "15": [15, 0], "16": [16, 0], "17": [17, 0], "18": [18, 0], "19": [19, 0], "20": [20, 0], "21": [21, 0], "22": [22, 0], "23": [23, 0], "24": [24, 0], "25": [25, 0], "26": [26, 0], "27": [27, 0], "28": [28, 0], "29": [29, 0], "30": [30, 0], "31": [31, 0], "32": [32, 0], "33": [33, 0], "34": [34, 0], "35": [35, 0], "36": [36, 0], "37": [37, 0], "38": [38, 0], "39": [39, 0], "40": [40, 0], "41": [41, 0], "42": [42, 0], "43": [43, 0], "44": [44, 0], "45": [45, 0], "46": [46, 0], "47": [47, 0], "48": [48, 0], "49": [49, 0], "50": [50, 0], "51": [51, 0], "52": [52, 0], "53": [53, 0], "54": [54, 0], "55": [55, 0]};
 var HAS_VOCAB_AUDIO = true;
-var APP_BUILD_ID = "2.4.4";
-var BUILD_TS = 1797082400;
+var APP_BUILD_ID = "2.4.5";
+var BUILD_TS = 1797083000;
 var UNIT_SIZE = 30;
 var GROUP_SIZE = 10;
 
