@@ -48,10 +48,10 @@
     grid-template-rows:auto minmax(0,1fr) auto auto; column-gap:6px; align-content:center; align-items:center;
   }
   #view-today-recite .vocab-card-progress { grid-area:progress; margin-bottom:4px; }
-  #view-today-recite .vocab-card-stage { grid-area:stage; min-height:0; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #view-today-recite .vocab-card-stage { grid-area:stage; min-height:0; height:100%; display:flex; align-items:center; justify-content:center; padding:8px 4px; box-sizing:border-box; overflow:hidden; }
   #view-today-recite .vocab-card, #view-today-recite .vocab-card-long, #view-groups.vocab-card-view .vocab-card, #view-groups.vocab-card-view .vocab-card-long {
-    width:min(92vw,460px); max-height:min(64dvh,540px); min-height:0; padding:20px 18px 16px;
-    overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y;
+    width:min(92vw,460px); height:auto; max-height:100%; min-height:0; padding:20px 18px 18px; box-sizing:border-box;
+    overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y;
   }
   #view-today-recite .vc-top-meta, #view-groups.vocab-card-view .vc-top-meta { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:600; color:#5c7780; margin-bottom:8px; }
   #view-today-recite .vc-tag-source, #view-groups.vocab-card-view .vc-tag-source { padding:2px 7px; border-radius:6px; background:rgba(5,122,157,.08); color:#057a9d; }
@@ -1881,8 +1881,9 @@
       margin: 18px auto 0 !important;
     }
 
-    /* ═══════════ 2. 背诵模式 (#view-today-recite & #view-groups.vocab-card-view) 专属黄金垂直律动 ═══════════ */
+    /* ═══════════ 2. 背诵模式 (#view-today-recite & #view-groups.vocab-card-view & #view-highfreq) 专属黄金垂直律动 ═══════════ */
     #view-today-recite:not([style*="display: none"]):not([style*="display:none"]),
+    #view-highfreq:not([style*="display: none"]):not([style*="display:none"]),
     #view-groups.vocab-card-view:not([style*="display: none"]):not([style*="display:none"]) {
       height: 100vh !important;
       height: 100dvh !important;
@@ -1895,6 +1896,7 @@
       box-sizing: border-box !important;
     }
     #view-today-recite > .nav-bar,
+    #view-highfreq > .nav-bar,
     #view-groups.vocab-card-view > .nav-bar {
       width: 100% !important;
       max-width: 740px !important;
@@ -1908,6 +1910,7 @@
       flex: none !important;
     }
     #todayReciteContainer,
+    #highFreqContainer,
     #view-groups.vocab-card-view #groupContainer {
       width: 100% !important;
       max-width: 740px !important;
@@ -1921,6 +1924,7 @@
       overflow: hidden !important;
     }
     #view-today-recite #todayReciteContainer > .vocab-card-shell,
+    #view-highfreq #highFreqContainer > .vocab-card-shell,
     #view-groups.vocab-card-view .vocab-card-shell {
       display: flex !important;
       flex-direction: column !important;
@@ -1937,6 +1941,7 @@
     }
     /* 背诵进度指示器 */
     #view-today-recite .vocab-card-progress,
+    #view-highfreq .vocab-card-progress,
     #view-groups.vocab-card-view .vocab-card-progress {
       flex: none !important;
       width: 100% !important;
@@ -1953,6 +1958,7 @@
     }
     /* 背诵卡片承载区 */
     #view-today-recite .vocab-card-stage,
+    #view-highfreq .vocab-card-stage,
     #view-groups.vocab-card-view .vocab-card-stage {
       flex: 1 1 auto !important;
       min-height: 0 !important;
@@ -1960,23 +1966,29 @@
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
-      padding: 0 !important;
+      padding: 12px 8px !important;
       margin: 0 !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
     }
     #view-today-recite .vocab-card,
     #view-today-recite .vocab-card-long,
+    #view-highfreq .vocab-card,
+    #view-highfreq .vocab-card-long,
     #view-groups.vocab-card-view .vocab-card,
     #view-groups.vocab-card-view .vocab-card-long {
       width: min(90vw, 700px);
       max-width: 840px;
-      height: 100%;
-      max-height: min(55dvh, 500px);
-      min-height: 360px !important;
-      padding: 26px 32px 22px;
-      border-radius: 32px !important;
+      height: auto !important;
+      max-height: 100% !important;
+      min-height: min(300px, 100%) !important;
+      padding: 24px 30px 22px;
+      border-radius: 30px !important;
       margin: 0 auto !important;
-      box-shadow: 0 24px 56px rgba(12,66,84,.16), inset 0 1px rgba(255,255,255,.9) !important;
+      box-shadow: 0 18px 42px rgba(12,66,84,.14), inset 0 1px rgba(255,255,255,.9) !important;
       box-sizing: border-box !important;
+      overflow-y: auto !important;
+      overscroll-behavior: contain !important;
     }
     .vocab-card .vc-word {
       font-size: clamp(40px, 5.5vw, 54px) !important;
@@ -2037,6 +2049,7 @@
     /* 背诵四级评分栏 */
     .recite-rate-actions,
     #view-today-recite .recite-rate-actions,
+    #view-highfreq .recite-rate-actions,
     #view-groups.vocab-card-view .recite-rate-actions {
       flex: none !important;
       width: min(90vw, 700px) !important;
@@ -2046,6 +2059,7 @@
     }
     .recite-rate-btn,
     #view-today-recite .recite-rate-btn,
+    #view-highfreq .recite-rate-btn,
     #view-groups.vocab-card-view .recite-rate-btn {
       min-height: 54px !important;
       height: 54px !important;
@@ -2055,6 +2069,7 @@
     .recite-rate-btn .rate-name { font-size: 15px !important; font-weight: 800 !important; }
     .recite-rate-btn .rate-hint { font-size: 11.5px !important; }
     #view-today-recite .vc-hint,
+    #view-highfreq .vc-hint,
     #view-groups.vocab-card-view .vc-hint {
       display: none !important;
     }
@@ -2337,10 +2352,199 @@
   html[data-theme="dark"] .vc-trick-alert-pill {
     background: rgba(239,68,68,.2); border-color: rgba(248,113,113,.38); color: #fca5a5;
   }
+  /* ═══════════ HIGH-FREQ 560 POOL ═══════════ */
+  #view-highfreq {
+    position:absolute; inset:0; height:100vh; height:100dvh; min-height:0; overflow:hidden; scrollbar-gutter:auto;
+    touch-action:none; display:flex; flex-direction:column; padding-top:0; padding-bottom:calc(env(safe-area-inset-bottom) + 8px);
+  }
+  #view-highfreq > .nav-bar {
+    flex:none; min-height:40px; margin:0 -16px 4px; padding:calc(8px + env(safe-area-inset-top)) 16px 4px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  #view-highfreq #highFreqContainer {
+    min-height:0; flex:1 1 auto; display:flex; flex-direction:column; overflow:hidden; scrollbar-gutter:auto;
+  }
+  #view-highfreq #highFreqContainer > .vocab-card-shell {
+    position:relative; width:100%; height:100%; min-height:0; padding:4px 4px 0;
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"progress progress" "stage stage" "utility utility" "rate rate";
+    grid-template-rows:auto minmax(0,1fr) auto auto; column-gap:6px; align-content:center; align-items:center;
+  }
+  #view-highfreq .vocab-card-progress { grid-area:progress; margin-bottom:4px; }
+  #view-highfreq .vocab-card-stage { grid-area:stage; min-height:0; height:100%; display:flex; align-items:center; justify-content:center; padding:8px 4px; box-sizing:border-box; overflow:hidden; }
+  #view-highfreq .vocab-card, #view-highfreq .vocab-card-long {
+    width:min(92vw,460px); height:auto; max-height:100%; min-height:0; padding:20px 18px 18px; box-sizing:border-box;
+    overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y;
+  }
+  #view-highfreq .vc-top-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11px; font-weight:600; color:#5c7780; margin-bottom:8px; }
+  #view-highfreq .vc-tag-lapses { padding:2px 7px; border-radius:6px; background:rgba(220,38,38,.08); color:#dc2626; }
+  #view-highfreq .vc-tag-repeat { padding:2px 7px; border-radius:6px; background:rgba(217,119,6,.1); color:#d97706; }
+  #view-highfreq .vc-word-row { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  #view-highfreq .vc-pronounce-btn {
+    display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%;
+    border:1px solid rgba(5,122,157,.15); background:rgba(239,249,255,.9); color:#057a9d;
+    cursor:pointer; transition:transform 120ms ease; -webkit-tap-highlight-color:transparent; flex-shrink:0;
+  }
+  #view-highfreq .vc-pronounce-btn:active { transform:scale(.92); }
+  #view-highfreq .vc-phase1-prompt {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 16px; margin:10px 0 4px;
+    border:1.5px dashed rgba(5,122,157,.22); border-radius:18px; background:rgba(240,249,255,.45);
+    cursor:pointer; transition:background 160ms ease, border-color 160ms ease;
+  }
+  #view-highfreq .vc-phase1-prompt.hidden { display:none !important; }
+  #view-highfreq .vc-prompt-icon { color:#057a9d; animation:floatChevron 1.6s ease-in-out infinite; margin-bottom:8px; }
+  #view-highfreq .vc-prompt-text { font-size:15px; font-weight:700; color:#057a9d; }
+  #view-highfreq .vc-prompt-sub { font-size:11px; color:#7b919b; margin-top:4px; }
+  #view-highfreq .vc-phase2-content { display:flex; flex-direction:column; width:100%; }
+  #view-highfreq .vc-phase2-content.recite-hidden { display:none !important; }
+  #view-highfreq .vocab-card .vc-word { font-size:clamp(35px,10vw,46px); margin-bottom:12px; }
+  #view-highfreq .vocab-card .vc-cn { font-size:18px; margin-bottom:8px; }
+  #view-highfreq .vc-cn-note { max-height:160px; margin:6px 0 10px; padding:9px 11px; font-size:13px; line-height:1.5; overflow:auto; }
+  #view-highfreq .vc-sentence-zone { min-height:104px; padding:12px 13px 10px; }
+  #view-highfreq .vocab-card-controls { grid-area:utility; justify-self:center; }
+  #view-highfreq .focus-action-row { display:contents; }
+  #view-highfreq .vc-btn { width:38px; height:38px; font-size:17px; }
+  #view-highfreq .vc-btn-main { width:44px; height:44px; font-size:18px; }
+  #view-highfreq .recite-rate-actions { grid-area:rate; width:min(100%,420px); margin-top:6px; justify-self:center; display:grid; gap:6px; }
+  #view-highfreq .recite-rate-phase1 { grid-template-columns:1fr 1fr; }
+  #view-highfreq .recite-rate-4tier { grid-template-columns:repeat(4,1fr); }
+  #view-highfreq .recite-rate-unfamiliar { grid-template-columns:1.8fr 1fr 1fr; }
+  #view-highfreq .recite-rate-btn {
+    min-height:46px; border-radius:14px; border:1px solid transparent; font-family:inherit;
+    cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2px; padding:5px 4px; transition:transform 120ms ease, background-color 140ms ease; -webkit-tap-highlight-color:transparent;
+  }
+  #view-highfreq .recite-rate-btn:active { transform:scale(.95); }
+  #view-highfreq .recite-rate-btn .rate-name { font-size:13px; font-weight:750; line-height:1.1; }
+  #view-highfreq .recite-rate-btn .rate-hint { font-size:10px; opacity:.8; line-height:1; }
+  #view-highfreq .recite-rate-forget { color:#dc2626; background:#fef2f2; border-color:rgba(220,38,38,.2); }
+  #view-highfreq .recite-rate-uncertain { color:#d97706; background:#fffbeb; border-color:rgba(217,119,6,.2); }
+  #view-highfreq .recite-rate-familiar { color:#059669; background:#ecfdf5; border-color:rgba(5,150,105,.2); }
+  #view-highfreq .recite-rate-mastered { color:#4f46e5; background:#eef2ff; border-color:rgba(79,70,229,.2); }
+  #view-highfreq .recite-reveal-trigger { color:#0369a1; background:#f0f9ff; border-color:rgba(3,105,161,.2); flex-direction:row; gap:6px; }
+  #view-highfreq .recite-rate-affirm { color:#b91c1c; background:#fff1f2; border-color:rgba(225,29,72,.25); font-weight:800; flex-direction:row; gap:6px; }
+  #view-highfreq .recite-setup, #view-highfreq .recite-summary { margin:4px auto 0; max-height:100%; overflow:auto; }
+  #view-highfreq .vc-hint { display:none; }
+  .hf-phonetic { font-size:13px; color:#5c7780; font-weight:500; margin-top:-6px; margin-bottom:4px; }
+  .hf-extra-cn-box {
+    padding:9px 12px; border-radius:11px; background:rgba(15,23,42,.035);
+    border:1px solid rgba(15,23,42,.07); margin-bottom:10px;
+  }
+  .hf-extra-cn-label { display:inline-block; font-size:10px; font-weight:700; color:#64748b; letter-spacing:.03em; margin-bottom:3px; }
+  .hf-extra-cn-text { font-size:12.5px; color:#475569; line-height:1.5; }
+  .hf-nav-trash-btn {
+    display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px;
+    border:1px solid rgba(15,23,42,.12); background:rgba(255,255,255,.78); color:var(--ink,#1d1d1f);
+    font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+  .hf-nav-trash-btn b { font-weight:700; color:#dc2626; }
+  .hf-filter-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(106px, 1fr)); gap:7px; margin:10px 0 12px; }
+  .hf-filter-chip {
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:8px 10px; border-radius:11px; border:1px solid rgba(15,23,42,.1);
+    background:rgba(255,255,255,.78); color:var(--ink,#1d1d1f); font-size:12px; font-weight:600;
+    cursor:pointer; transition:all 140ms ease; text-align:left;
+  }
+  .hf-filter-chip em { font-style:normal; font-size:11px; opacity:.72; font-weight:700; }
+  .hf-filter-chip.active { background:#057a9d; color:#fff; border-color:#057a9d; box-shadow:0 3px 10px rgba(5,122,157,.22); }
+  .hf-filter-chip.active em { opacity:.95; }
+  .hf-filter-chip.is-danger:not(.active) { border-color:rgba(220,38,38,.28); color:#b91c1c; background:#fef2f2; }
+  .hf-filter-chip.is-warn:not(.active) { border-color:rgba(217,119,6,.28); color:#b45309; background:#fffbeb; }
+  .hf-tier-badge { display:inline-flex; align-items:center; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:700; }
+  .hf-tier-1 { background:rgba(220,38,38,.12); color:#b91c1c; }
+  .hf-tier-2 { background:rgba(217,119,6,.13); color:#b45309; }
+  .hf-tier-3 { background:rgba(5,122,157,.12); color:#057a9d; }
+  .hf-tier-4 { background:rgba(71,85,105,.12); color:#475569; }
+  .hf-freq-pill { padding:2px 7px; border-radius:6px; background:rgba(15,23,42,.06); color:#475569; font-size:11px; font-weight:600; }
+  .hf-meta-pill { padding:2px 6px; border-radius:5px; font-size:10px; font-weight:700; }
+  .hf-pill-danger { background:#fee2e2; color:#b91c1c; }
+  .hf-pill-warn { background:#ffedd5; color:#c2410c; }
+  .hf-pill-blue { background:#dbeafe; color:#1d4ed8; }
+  .hf-pill-green { background:#dcfce7; color:#15803d; }
+  .hf-core-meaning-box {
+    padding:12px 14px; border-radius:14px; background:rgba(5,122,157,.06);
+    border:1px solid rgba(5,122,157,.15); margin-bottom:10px;
+  }
+  .hf-core-meaning-label { font-size:11px; font-weight:700; color:#057a9d; margin-bottom:4px; letter-spacing:.02em; }
+  .hf-delete-btn { color:#dc2626 !important; }
+  .hf-trash-entry-bar { margin-top:14px; padding-top:12px; border-top:1px solid rgba(15,23,42,.08); }
+  .hf-trash-entry-btn {
+    width:100%; display:flex; align-items:center; justify-content:space-between; padding:11px 14px;
+    border-radius:12px; border:1px solid rgba(15,23,42,.1); background:rgba(255,255,255,.72);
+    color:var(--ink,#1d1d1f); font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .hf-trash-entry-left { display:inline-flex; align-items:center; gap:8px; color:#475569; }
+  .hf-trash-entry-count { font-size:12px; font-weight:700; color:#dc2626; }
+  .hf-trash-toolbar { display:flex; align-items:center; gap:8px; margin:8px 0 12px; }
+  .hf-trash-search {
+    flex:1 1 auto; min-width:0; padding:9px 12px; border-radius:10px;
+    border:1px solid rgba(15,23,42,.14); background:rgba(255,255,255,.88); font-size:14px; color:var(--ink,#1d1d1f);
+  }
+  .hf-trash-restore-all {
+    flex:none; padding:9px 12px; border-radius:10px; border:1px solid rgba(5,122,157,.24);
+    background:rgba(5,122,157,.1); color:#057a9d; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;
+  }
+  .hf-trash-list { display:flex; flex-direction:column; gap:8px; padding-bottom:24px; }
+  .hf-trash-row {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:11px 13px; border-radius:13px; background:rgba(255,255,255,.86);
+    border:1px solid rgba(15,23,42,.08);
+  }
+  .hf-trash-main { min-width:0; flex:1 1 auto; }
+  .hf-trash-word-line { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:3px; }
+  .hf-trash-en { font-size:15px; font-weight:700; color:var(--ink,#1d1d1f); }
+  .hf-trash-date { font-size:11px; color:#86868b; margin-left:auto; }
+  .hf-trash-cn { font-size:12px; color:#5c7780; line-height:1.4; }
+  .hf-trash-restore-btn {
+    flex:none; display:inline-flex; align-items:center; gap:4px; padding:7px 11px; border-radius:9px;
+    border:1px solid rgba(5,150,105,.25); background:#ecfdf5; color:#047857;
+    font-size:12px; font-weight:700; cursor:pointer;
+  }
+  .hf-undo-toast {
+    position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 22px); z-index:9999;
+    transform:translate(-50%, 16px); opacity:0; pointer-events:none;
+    display:flex; align-items:center; gap:14px; padding:10px 14px 10px 16px; border-radius:999px;
+    background:#1e293b; color:#f8fafc; font-size:13px; font-weight:500;
+    box-shadow:0 10px 28px rgba(15,23,42,.3); transition:opacity 180ms ease, transform 180ms ease;
+    max-width:min(92vw, 420px);
+  }
+  .hf-undo-toast.show { opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+  .hf-undo-toast-text { display:inline-flex; align-items:center; gap:7px; min-width:0; }
+  .hf-undo-toast-btn {
+    flex:none; padding:5px 12px; border-radius:999px; border:none; background:#38bdf8; color:#0f172a;
+    font-size:12px; font-weight:800; cursor:pointer;
+  }
+  html[data-theme="dark"] .hf-filter-chip,
+  html[data-theme="dark"] .hf-nav-trash-btn,
+  html[data-theme="dark"] .hf-trash-entry-btn,
+  html[data-theme="dark"] .hf-trash-row,
+  html[data-theme="dark"] .hf-trash-search { background:rgba(30,41,59,.84); border-color:rgba(148,163,184,.2); color:#e2e8f0; }
+  html[data-theme="dark"] .hf-filter-chip.is-danger:not(.active) { background:rgba(127,29,29,.32); border-color:rgba(248,113,113,.32); color:#fca5a5; }
+  html[data-theme="dark"] .hf-filter-chip.is-warn:not(.active) { background:rgba(120,53,15,.32); border-color:rgba(251,191,36,.32); color:#fde68a; }
+  html[data-theme="dark"] .hf-freq-pill { background:rgba(148,163,184,.16); color:#cbd5e1; }
+  html[data-theme="dark"] .hf-core-meaning-box { background:rgba(56,189,248,.1); border-color:rgba(56,189,248,.24); }
+  html[data-theme="dark"] .hf-core-meaning-label { color:#7dd3fc; }
+  html[data-theme="dark"] .hf-extra-cn-box { background:rgba(148,163,184,.08); border-color:rgba(148,163,184,.16); }
+  html[data-theme="dark"] .hf-extra-cn-label { color:#94a3b8; }
+  html[data-theme="dark"] .hf-extra-cn-text, html[data-theme="dark"] .hf-phonetic { color:#cbd5e1; }
+  html[data-theme="dark"] .hf-trash-entry-left { color:#cbd5e1; }
+  html[data-theme="dark"] .hf-trash-cn { color:#94a3b8; }
+  html[data-theme="dark"] .hf-trash-restore-btn { background:rgba(6,78,59,.36); border-color:rgba(52,211,153,.32); color:#6ee7b7; }
+  html[data-theme="dark"] .hf-trash-restore-all { background:rgba(14,116,144,.28); border-color:rgba(56,189,248,.32); color:#7dd3fc; }
+  html[data-theme="dark"] #view-highfreq .vc-pronounce-btn { background:rgba(56,189,248,.14); border-color:rgba(56,189,248,.28); color:#7dd3fc; }
+  html[data-theme="dark"] #view-highfreq .vc-phase1-prompt { background:rgba(14,165,233,.08); border-color:rgba(56,189,248,.26); }
+  html[data-theme="dark"] #view-highfreq .vc-prompt-icon, html[data-theme="dark"] #view-highfreq .vc-prompt-text { color:#7dd3fc; }
+  html[data-theme="dark"] #view-highfreq .vc-prompt-sub { color:#94a3b8; }
+  html[data-theme="dark"] #view-highfreq .recite-rate-forget { background:linear-gradient(145deg, rgba(127,29,29,.42), rgba(153,27,27,.32)); color:#fca5a5; border-color:rgba(239,68,68,.32); }
+  html[data-theme="dark"] #view-highfreq .recite-rate-uncertain { background:linear-gradient(145deg, rgba(120,53,15,.42), rgba(146,64,14,.32)); color:#fde68a; border-color:rgba(245,158,11,.32); }
+  html[data-theme="dark"] #view-highfreq .recite-rate-familiar { background:linear-gradient(145deg, rgba(6,78,59,.42), rgba(6,95,70,.32)); color:#6ee7b7; border-color:rgba(52,211,153,.32); }
+  html[data-theme="dark"] #view-highfreq .recite-rate-mastered { background:linear-gradient(145deg, rgba(14,116,144,.42), rgba(3,105,161,.32)); color:#7dd3fc; border-color:rgba(56,189,248,.32); }
+  html[data-theme="dark"] #view-highfreq .recite-reveal-trigger { background:rgba(14,116,144,.32); color:#7dd3fc; border-color:rgba(56,189,248,.32); }
+  html[data-theme="dark"] #view-highfreq .recite-rate-affirm { background:rgba(159,18,57,.36); color:#fda4af; border-color:rgba(244,63,94,.34); }
 </style>
-<link rel="stylesheet" href="desktop-layout.css?v=2.4.1">
-<link rel="stylesheet" href="theme.css?v=2.4.1">
-<script src="theme-core.js?v=2.4.1"></script>
+<link rel="stylesheet" href="desktop-layout.css?v=2.4.3">
+<link rel="stylesheet" href="theme.css?v=2.4.3">
+<script src="theme-core.js?v=2.4.3"></script>
 </head>
 <body>
 <div class="update-banner" id="updateBanner" role="status" aria-live="polite" aria-atomic="true" onclick="checkForAppUpdate()">正在检查应用更新…</div>
@@ -2420,10 +2624,22 @@
         </span>
         <span class="source-meta">232 词 · 130 题眼专题 + 114 个人核心 · 闪电抽认卡</span>
       </span>
-      <span class="source-arrow">›</span>
+      <span class="source-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
+    </button>
+    <button class="source-row hf-entry-row" onclick="HighFreqPool.open()" style="background:rgba(5, 122, 157, 0.05); border-left:3px solid #057a9d;">
+      <span class="source-mark hf-entry-mark" style="background:#e0f2fe; color:#0369a1; font-weight:800; font-size:11px; border:1px solid #7dd3fc;">560</span>
+      <span class="source-main">
+        <span class="source-name" style="display:flex; align-items:center; gap:6px;">
+          真题高频 560 词
+          <span style="font-size:10px; line-height:1.2; padding:1px 5px; border-radius:4px; background:#057a9d; color:#fff; font-weight:700;">独立筛查池</span>
+        </span>
+        <span class="source-meta"><span id="statHighFreqMeta">560 词在池 · 12 年真题 T1–T4 降序</span></span>
+        <span class="source-bar"><i id="homeHighFreqBar" style="width:0"></i></span>
+      </span>
+      <span class="source-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
     </button>
     <button class="source-row" onclick="openDict('vocab')">
-      <span class="source-mark">A</span><span class="source-main"><span class="source-name">生词本</span><span class="source-meta"><span id="statVocabTotal">463 词</span> · <span id="statVocabDone">0 熟</span></span><span class="source-bar"><i id="homeVocabBar" style="width:0"></i></span></span><span class="source-arrow">›</span>
+      <span class="source-mark">A</span><span class="source-main"><span class="source-name">生词本</span><span class="source-meta"><span id="statVocabTotal">463 词</span> · <span id="statVocabDone">0 熟</span></span><span class="source-bar"><i id="homeVocabBar" style="width:0"></i></span></span><span class="source-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
     </button>
     <button class="source-row" onclick="openRedBook()">
       <span class="source-mark green">R</span><span class="source-main"><span class="source-name">红宝书</span><span class="source-meta">6549词 · <span id="statHbDone">尚未开始</span></span><span class="source-bar"><i id="homeHbBar" style="width:0"></i></span></span><span class="source-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -2466,6 +2682,17 @@
       </span>
       <span class="source-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
     </button>
+    <button class="source-row" onclick="HighFreqPool.open()" style="background:rgba(5, 122, 157, 0.05);">
+      <span class="source-mark" style="background:#e0f2fe; color:#0369a1; font-weight:800; font-size:11px; border:1px solid #7dd3fc;">560</span>
+      <span class="source-main">
+        <span class="source-name" style="display:flex; align-items:center; gap:6px;">
+          真题高频 560 词
+          <span style="font-size:10px; line-height:1.2; padding:1px 5px; border-radius:4px; background:#057a9d; color:#fff; font-weight:700;">独立筛查池</span>
+        </span>
+        <span class="source-meta" id="libraryHighFreqMeta">560 词在池 · 12 年真题按考频降序 · 主动回忆四档筛查</span>
+      </span>
+      <span class="source-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
+    </button>
   </div>
   <div class="app-section-title"><h2>复习入口</h2></div>
   <div class="source-list">
@@ -2505,6 +2732,29 @@
 <div id="view-today-recite" class="app-page" style="display:none;">
   <div class="nav-bar"><button class="nav-back" aria-label="返回今日" onclick="appBackTo('home')"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></button><span class="nav-title">今日背诵</span></div>
   <div id="todayReciteContainer"></div>
+</div>
+
+<!-- ═══════════ HIGH-FREQ 560 POOL ═══════════ -->
+<div id="view-highfreq" class="app-page" style="display:none;">
+  <div class="nav-bar">
+    <button class="nav-back" aria-label="返回今日" onclick="appBackTo('home')"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></button>
+    <span class="nav-title">真题高频 560 词</span>
+    <button type="button" class="hf-nav-trash-btn" onclick="HighFreqPool.openTrash()" aria-label="已移出回收站">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      <span>回收站</span>
+      <b id="hfNavTrashCount">0</b>
+    </button>
+  </div>
+  <div id="highFreqContainer"></div>
+</div>
+
+<div id="view-highfreq-trash" class="app-page" style="display:none;">
+  <div class="nav-bar">
+    <button class="nav-back" aria-label="返回真题高频" onclick="HighFreqPool.backFromTrash()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></button>
+    <span class="nav-title">真题高频 · 回收站</span>
+  </div>
+  <div class="app-page-head"><div><h1>已移出真题高频队列</h1><p>点“恢复”可立即放回真题高频 560 词池，保留原学习记录。</p></div></div>
+  <div id="highFreqTrashContainer"></div>
 </div>
 
 <!-- ═══════════ UNIT SELECTOR ═══════════ -->
@@ -2841,21 +3091,23 @@
   <div class="app-sidebar-foot">
     <button type="button" class="sync-status-pill" data-sync-pill onclick="onSyncPillClick()"><span class="sync-pill-dot" aria-hidden="true"></span><span class="sync-pill-text">同步</span></button>
     <button type="button" class="sync-status-pill theme-toggle-pill" data-theme-toggle aria-label="切换外观主题"></button>
-    <div class="app-sidebar-shortcuts"><strong>键盘快捷键</strong>空格 翻卡/暂停 · 1-4 评分<br>R 重读 · Z 撤销 · ←/→ 切词</div>
+    <div class="app-sidebar-shortcuts"><strong>键盘快捷键</strong>空格 翻卡/暂停 · 1-4 评分<br>R 重读 · Z 撤销 · Del 移出</div>
   </div>
 </nav>
 </div>
 <div id="sprintPrintZone" style="display:none;"></div>
 
-<script src="review-core.js?v=2.4.1"></script>
-<script src="sprint-vocab-data.js?v=2.4.1"></script>
-<script src="sync-core.js?v=2.4.1"></script>
-<script src="focus-core.js?v=2.4.1"></script>
-<script src="study-copy.js?v=2.4.1"></script>
-<script src="word-network.js?v=2.4.1"></script>
-<script src="sprint-export.js?v=2.4.1"></script>
-<script src="audio-cache.js?v=2.4.1"></script>
-<script src="ui-motion.js?v=2.4.1"></script>
+<script src="review-core.js?v=2.4.3"></script>
+<script src="sprint-vocab-data.js?v=2.4.3"></script>
+<script src="highfreq-vocab-data.js?v=2.4.3"></script>
+<script src="highfreq-pool.js?v=2.4.3"></script>
+<script src="sync-core.js?v=2.4.3"></script>
+<script src="focus-core.js?v=2.4.3"></script>
+<script src="study-copy.js?v=2.4.3"></script>
+<script src="word-network.js?v=2.4.3"></script>
+<script src="sprint-export.js?v=2.4.3"></script>
+<script src="audio-cache.js?v=2.4.3"></script>
+<script src="ui-motion.js?v=2.4.3"></script>
 <script>
 window.onerror = function(msg, url, line, col, err) {
   try { console.error('App error:', msg, line, col, err); } catch(e) {}
@@ -2940,8 +3192,8 @@ function loadHB(cb) {
 }
 var AUDIO_MAP = {"0": [0, 0], "1": [1, 0], "2": [2, 0], "3": [3, 0], "4": [4, 0], "5": [5, 0], "6": [6, 0], "7": [7, 0], "8": [8, 0], "9": [9, 0], "10": [10, 0], "11": [11, 0], "12": [12, 0], "13": [13, 0], "14": [14, 0], "15": [15, 0], "16": [16, 0], "17": [17, 0], "18": [18, 0], "19": [19, 0], "20": [20, 0], "21": [21, 0], "22": [22, 0], "23": [23, 0], "24": [24, 0], "25": [25, 0], "26": [26, 0], "27": [27, 0], "28": [28, 0], "29": [29, 0], "30": [30, 0], "31": [31, 0], "32": [32, 0], "33": [33, 0], "34": [34, 0], "35": [35, 0], "36": [36, 0], "37": [37, 0], "38": [38, 0], "39": [39, 0], "40": [40, 0], "41": [41, 0], "42": [42, 0], "43": [43, 0], "44": [44, 0], "45": [45, 0], "46": [46, 0], "47": [47, 0], "48": [48, 0], "49": [49, 0], "50": [50, 0], "51": [51, 0], "52": [52, 0], "53": [53, 0], "54": [54, 0], "55": [55, 0]};
 var HAS_VOCAB_AUDIO = true;
-var APP_BUILD_ID = "2.4.1";
-var BUILD_TS = 1795226713;
+var APP_BUILD_ID = "2.4.3";
+var BUILD_TS = 1797053300;
 var UNIT_SIZE = 30;
 var GROUP_SIZE = 10;
 
@@ -3346,7 +3598,7 @@ function showView(name, options) {
   suspendMorningForAppNavigation();
   hideAllViews({ keepAppTabbar: !!appTabForView(name) });
   var view = document.getElementById('view-' + name);
-  view.style.display = name === 'today-recite' ? 'flex' : 'block';
+  view.style.display = (name === 'today-recite' || name === 'highfreq') ? 'flex' : 'block';
   view.scrollTop = 0;
   activeViewName = name;
   setAppTab(name);
@@ -3369,6 +3621,7 @@ function appBackTo(fallback) {
   else if (fallback === 'library') showLibrary();
   else if (fallback === 'units') showUnits();
   else if (fallback === 'review') showReview();
+  else if (fallback === 'highfreq' && typeof HighFreqPool !== 'undefined') HighFreqPool.open();
 }
 
 function restoreAppViewFromHistory(state) {
@@ -3377,6 +3630,8 @@ function restoreAppViewFromHistory(state) {
   stopAll();
   showView(target, { fromHistory:true });
   if (target === 'home') refreshHomeDynamicUI();
+  else if (target === 'highfreq' && typeof HighFreqPool !== 'undefined') HighFreqPool.render();
+  else if (target === 'highfreq-trash' && typeof HighFreqPool !== 'undefined') HighFreqPool.renderTrash();
 }
 
 function syncAppTabIndicator(nav, tab) {
@@ -5260,6 +5515,8 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       return;
     }
 
+    if (typeof HighFreqPool !== 'undefined' && HighFreqPool.handleKeydown(event)) return;
+
     var todayView = document.getElementById('view-today-recite');
     var isToday = !!(todayView && todayView.style.display !== 'none' && todayReciteStarted && !todayReciteDone);
     var groupsView = document.getElementById('view-groups');
@@ -5554,6 +5811,7 @@ function updateHomeStats() {
   })();
   var dueTotal = document.getElementById('statDueTotal');
   if (dueTotal) dueTotal.textContent = getDueReviewItems().length + '词';
+  if (typeof HighFreqPool !== 'undefined' && HighFreqPool.updateHomeEntryStats) HighFreqPool.updateHomeEntryStats();
   updateProgressHomeStats();
 }
 
@@ -7826,6 +8084,14 @@ function createLearningBackup() {
     mastered: safeJsonFromStorage('sprint_mastered_words', []),
     weak: safeJsonFromStorage('sprint_weak_words', [])
   };
+  all.highfreq = {
+    p: safeJsonFromStorage('hf_prefs', {}),
+    review: safeJsonFromStorage('hf_review_v1', {}),
+    excluded: safeJsonFromStorage('hf_excluded_v1', {}),
+    settings: safeJsonFromStorage('hf_settings_v1', { filter: 'all', limit: 30 }),
+    daily: safeJsonFromStorage('hf_daily_v1', { days: {}, rated: {} }),
+    session: safeJsonFromStorage('hf_session_v1', null)
+  };
   all.activity = safeJsonFromStorage(ACTIVITY_KEY, { days: {} });
   all.recall = ReviewCore.loadRecallQuality();
   all.review = safeJsonFromStorage(REVIEW_META_KEY, {});
@@ -7881,7 +8147,7 @@ function validateDictBackup(name, data) {
 
 function validateLearningBackup(all) {
   if (!isPlainObject(all)) throw new Error('备份数据格式错误');
-  if (!all.vocab && !all.hongbaoshu && !all.uf && !all.uf_counts && !all.wb && !all.morning && !all.review && !all.recall && !all.focus && !all.excluded && !all.learningResume) throw new Error('没有找到可恢复的学习记录');
+  if (!all.vocab && !all.hongbaoshu && !all.uf && !all.uf_counts && !all.wb && !all.morning && !all.review && !all.recall && !all.focus && !all.excluded && !all.learningResume && !all.highfreq) throw new Error('没有找到可恢复的学习记录');
   validateDictBackup('生词本', all.vocab || {});
   validateDictBackup('红宝书', all.hongbaoshu || {});
   if (all.uf && !isPlainObject(all.uf)) throw new Error('不熟词标记格式错误');
@@ -7960,6 +8226,15 @@ function applyLearningBackup(all) {
     if (isPlainObject(all.sprint.p)) savePrefs('sprint', all.sprint.p);
     if (Array.isArray(all.sprint.mastered)) localStorage.setItem('sprint_mastered_words', JSON.stringify(all.sprint.mastered));
     if (Array.isArray(all.sprint.weak)) localStorage.setItem('sprint_weak_words', JSON.stringify(all.sprint.weak));
+  }
+  if (all.highfreq && isPlainObject(all.highfreq)) {
+    if (isPlainObject(all.highfreq.p)) localStorage.setItem('hf_prefs', JSON.stringify(all.highfreq.p));
+    if (isPlainObject(all.highfreq.review)) localStorage.setItem('hf_review_v1', JSON.stringify(all.highfreq.review));
+    if (isPlainObject(all.highfreq.excluded)) localStorage.setItem('hf_excluded_v1', JSON.stringify(all.highfreq.excluded));
+    if (isPlainObject(all.highfreq.settings)) localStorage.setItem('hf_settings_v1', JSON.stringify(all.highfreq.settings));
+    if (isPlainObject(all.highfreq.daily)) localStorage.setItem('hf_daily_v1', JSON.stringify(all.highfreq.daily));
+    if (isPlainObject(all.highfreq.session)) localStorage.setItem('hf_session_v1', JSON.stringify(all.highfreq.session));
+    else localStorage.removeItem('hf_session_v1');
   }
   if (isPlainObject(all.activity)) localStorage.setItem(ACTIVITY_KEY, JSON.stringify(all.activity));
   if (isPlainObject(all.recall)) localStorage.setItem(RECALL_KEY, JSON.stringify(all.recall)); else localStorage.removeItem(RECALL_KEY);
@@ -8240,6 +8515,13 @@ function refreshVisibleAppAfterSync(detail) {
       else if (activeViewName === 'units' && currentDict && typeof renderUnits === 'function') renderUnits();
       else if (activeViewName === 'groups' && currentDict === 'vocab' && vocabStudyMode !== 'recite' && currentGroup < 0 && typeof renderGroups === 'function') renderGroups();
       else if (activeViewName === 'morning-home' && typeof refreshMorningHome === 'function') refreshMorningHome();
+      else if (activeViewName === 'today-recite') {
+        if (typeof buildTodayReciteItems === 'function') todayRecitePool = buildTodayReciteItems(false);
+        if (typeof restoreTodayReciteSession === 'function') restoreTodayReciteSession();
+        if (typeof renderTodayRecite === 'function') renderTodayRecite();
+      }
+      else if (activeViewName === 'highfreq' && typeof HighFreqPool !== 'undefined') HighFreqPool.onSyncApplied();
+      else if (activeViewName === 'highfreq-trash' && typeof HighFreqPool !== 'undefined') HighFreqPool.onSyncApplied();
     }
     if (detail && detail.reason === 'manual_btn') {
       showScheduleFeedback('已合并三端最新记录');
@@ -9795,7 +10077,7 @@ function showMorningLoading() {
 
 function hideAllViews(options) {
   var opts = options || {};
-  var views = ['view-home', 'view-library', 'view-review', 'view-excluded-review', 'view-today-recite', 'view-units', 'view-groups', 'view-morning-loading', 'view-morning-error', 'view-morning-home', 'view-morning-queue', 'view-morning-player', 'view-morning-summary', 'view-morning-review', 'view-progress', 'view-focus'];
+  var views = ['view-home', 'view-library', 'view-review', 'view-excluded-review', 'view-today-recite', 'view-highfreq', 'view-highfreq-trash', 'view-units', 'view-groups', 'view-morning-loading', 'view-morning-error', 'view-morning-home', 'view-morning-queue', 'view-morning-player', 'view-morning-summary', 'view-morning-review', 'view-progress', 'view-focus'];
   for (var i = 0; i < views.length; i++) {
     var el = document.getElementById(views[i]);
     if (el) { el.style.display = 'none'; el.scrollTop = 0; }

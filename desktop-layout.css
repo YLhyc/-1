@@ -269,11 +269,14 @@
 
   #view-today-recite .vocab-card,
   #view-today-recite .vocab-card-long,
+  #view-highfreq .vocab-card,
+  #view-highfreq .vocab-card-long,
   #view-groups.vocab-card-view .vocab-card,
   #view-groups.vocab-card-view .vocab-card-long {
     width: min(88vw, 620px);
   }
   #view-today-recite .recite-rate-actions,
+  #view-highfreq .recite-rate-actions,
   #view-groups.vocab-card-view .recite-rate-actions {
     width: min(100%, 520px);
   }
@@ -308,13 +311,16 @@
 /* ── 4. Recite 2-column reading split for revealed long cards (>= 1024px) ── */
 @media (min-width: 1024px) {
   #view-today-recite .vocab-card-long,
+  #view-highfreq .vocab-card-long,
   #view-groups.vocab-card-view .vocab-card-long,
   body #view-groups.recite-view .vocab-card {
     width: min(90vw, 840px);
-    max-height: 62dvh;
+    height: auto;
+    max-height: 100%;
     padding: 22px 26px;
   }
   #view-today-recite .vc-phase2-content:not(.recite-hidden),
+  #view-highfreq .vc-phase2-content:not(.recite-hidden),
   #view-groups.vocab-card-view .vc-phase2-content:not(.recite-hidden),
   body #view-groups.recite-view .vc-phase2-content:not(.recite-hidden) {
     display: grid;
@@ -323,6 +329,7 @@
     align-items: start;
   }
   #view-today-recite .vc-phase2-content:not(.recite-hidden) .vc-sentence-zone,
+  #view-highfreq .vc-phase2-content:not(.recite-hidden) .vc-sentence-zone,
   #view-groups.vocab-card-view .vc-phase2-content:not(.recite-hidden) .vc-sentence-zone,
   body #view-groups.recite-view .vc-phase2-content:not(.recite-hidden) .vc-sentence-zone,
   body #view-groups.recite-view .vc-phase2-content:not(.recite-hidden) .hb-example-box {
@@ -332,6 +339,7 @@
     margin-top: 0;
   }
   #view-today-recite .vc-cn-note,
+  #view-highfreq .vc-cn-note,
   #view-groups.vocab-card-view .vc-cn-note {
     max-height: 220px;
   }
@@ -451,6 +459,8 @@
   #view-focus.app-page,
   #view-excluded-review.app-page,
   #view-today-recite.app-page,
+  #view-highfreq.app-page,
+  #view-highfreq-trash.app-page,
   #view-morning-home.morning-view,
   #view-morning-queue.morning-view,
   #view-morning-review.morning-view,

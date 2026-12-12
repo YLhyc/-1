@@ -922,8 +922,25 @@ html[data-theme="dark"] .github-token-copy-btn {
   border-color: rgba(56, 189, 248, .28);
   color: #7dd3fc;
 }
+html[data-theme="dark"] #view-home .source-row[onclick*="sprint-vocab"],
 html[data-theme="dark"] #view-library .source-row[onclick*="sprint-vocab"] {
-  background: rgba(56, 189, 248, .08) !important;
+  background: rgba(220, 38, 38, .09) !important;
+}
+html[data-theme="dark"] #view-home .source-row[onclick*="sprint-vocab"] .source-mark,
+html[data-theme="dark"] #view-library .source-row[onclick*="sprint-vocab"] .source-mark {
+  background: rgba(153, 27, 27, .38) !important;
+  border-color: rgba(248, 113, 113, .36) !important;
+  color: #fca5a5 !important;
+}
+html[data-theme="dark"] #view-home .source-row[onclick*="HighFreqPool"],
+html[data-theme="dark"] #view-library .source-row[onclick*="HighFreqPool"] {
+  background: rgba(56, 189, 248, .09) !important;
+}
+html[data-theme="dark"] #view-home .source-row[onclick*="HighFreqPool"] .source-mark,
+html[data-theme="dark"] #view-library .source-row[onclick*="HighFreqPool"] .source-mark {
+  background: rgba(14, 116, 144, .38) !important;
+  border-color: rgba(56, 189, 248, .38) !important;
+  color: #7dd3fc !important;
 }
 
 /* ── 3. Reduced Motion Support ── */

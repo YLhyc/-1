@@ -14,6 +14,12 @@
     spPrefs: 'sp_prefs',
     sprintMastered: 'sprint_mastered_words',
     sprintWeak: 'sprint_weak_words',
+    hfPrefs: 'hf_prefs',
+    hfReview: 'hf_review_v1',
+    hfExcluded: 'hf_excluded_v1',
+    hfSettings: 'hf_settings_v1',
+    hfDaily: 'hf_daily_v1',
+    hfSession: 'hf_session_v1',
     activity: 'learning_activity_v1',
     recall: 'recall_quality_v1',
     review: 'review_meta_v1',
@@ -48,10 +54,12 @@
 
   var MAP_STORE_KEYS = [
     'vocabPrefs', 'hbPrefs', 'ufPrefs', 'wbPrefs', 'spPrefs',
+    'hfPrefs', 'hfReview', 'hfExcluded',
     'review', 'excluded', 'focus', 'wbDeleted', 'morMeta'
   ];
   var SCALAR_STORE_KEYS = [
     'learningResume', 'todaySettings', 'todaySession', 'todayRotation',
+    'hfSettings', 'hfSession',
     'morSettings', 'morCursor', 'morActive', 'morTiming', 'wbPinned',
     'sprintMastered', 'sprintWeak'
   ];
@@ -273,6 +281,14 @@
         mastered: Array.isArray(readKey(st, STORAGE_KEYS.sprintMastered, [])) ? readKey(st, STORAGE_KEYS.sprintMastered, []) : [],
         weak: Array.isArray(readKey(st, STORAGE_KEYS.sprintWeak, [])) ? readKey(st, STORAGE_KEYS.sprintWeak, []) : []
       },
+      highfreq: {
+        p: isPlainObject(readKey(st, STORAGE_KEYS.hfPrefs, {})) ? readKey(st, STORAGE_KEYS.hfPrefs, {}) : {},
+        review: isPlainObject(readKey(st, STORAGE_KEYS.hfReview, {})) ? readKey(st, STORAGE_KEYS.hfReview, {}) : {},
+        excluded: isPlainObject(readKey(st, STORAGE_KEYS.hfExcluded, {})) ? readKey(st, STORAGE_KEYS.hfExcluded, {}) : {},
+        settings: isPlainObject(readKey(st, STORAGE_KEYS.hfSettings, { filter: 'all', limit: 30 })) ? readKey(st, STORAGE_KEYS.hfSettings, { filter: 'all', limit: 30 }) : { filter: 'all', limit: 30 },
+        daily: isPlainObject(readKey(st, STORAGE_KEYS.hfDaily, { days: {}, rated: {} })) ? readKey(st, STORAGE_KEYS.hfDaily, { days: {}, rated: {} }) : { days: {}, rated: {} },
+        session: isPlainObject(readKey(st, STORAGE_KEYS.hfSession, null)) ? readKey(st, STORAGE_KEYS.hfSession, null) : null
+      },
       activity: isPlainObject(activityRaw) && isPlainObject(activityRaw.days) ? activityRaw : { days: {} },
       recall: isPlainObject(recallRaw) && isPlainObject(recallRaw.days) ? recallRaw : { days: {} },
       review: isPlainObject(readKey(st, STORAGE_KEYS.review, {})) ? readKey(st, STORAGE_KEYS.review, {}) : {},
@@ -303,6 +319,7 @@
     var hb = isPlainObject(a.hongbaoshu) ? a.hongbaoshu : {};
     var wb = isPlainObject(a.wb) ? a.wb : {};
     var sp = isPlainObject(a.sprint) ? a.sprint : {};
+    var hf = isPlainObject(a.highfreq) ? a.highfreq : {};
     var tr = isPlainObject(a.todayRecite) ? a.todayRecite : {};
     var mor = isPlainObject(a.morning) ? a.morning : {};
 
@@ -326,6 +343,14 @@
         p: isPlainObject(sp.p) ? sp.p : {},
         mastered: Array.isArray(sp.mastered) ? sp.mastered.slice() : [],
         weak: Array.isArray(sp.weak) ? sp.weak.slice() : []
+      },
+      highfreq: {
+        p: isPlainObject(hf.p) ? hf.p : {},
+        review: isPlainObject(hf.review) ? hf.review : {},
+        excluded: isPlainObject(hf.excluded) ? hf.excluded : {},
+        settings: isPlainObject(hf.settings) ? hf.settings : { filter: 'all', limit: 30 },
+        daily: isPlainObject(hf.daily) ? hf.daily : { days: {}, rated: {} },
+        session: isPlainObject(hf.session) ? hf.session : null
       },
       activity: isPlainObject(a.activity) && isPlainObject(a.activity.days) ? a.activity : { days: {} },
       recall: isPlainObject(a.recall) && isPlainObject(a.recall.days) ? a.recall : { days: {} },
@@ -358,6 +383,9 @@
       ufPrefs: data.uf || {},
       wbPrefs: (data.wb && data.wb.p) || {},
       spPrefs: (data.sprint && data.sprint.p) || {},
+      hfPrefs: (data.highfreq && data.highfreq.p) || {},
+      hfReview: (data.highfreq && data.highfreq.review) || {},
+      hfExcluded: (data.highfreq && data.highfreq.excluded) || {},
       review: data.review || {},
       excluded: data.excluded || {},
       focus: data.focus || {},
@@ -372,6 +400,8 @@
       todaySettings: (data.todayRecite && data.todayRecite.settings) || { limit: 30 },
       todaySession: (data.todayRecite && data.todayRecite.session) || null,
       todayRotation: (data.todayRecite && data.todayRecite.rotation) || { cursor: 0 },
+      hfSettings: (data.highfreq && data.highfreq.settings) || { filter: 'all', limit: 30 },
+      hfSession: (data.highfreq && data.highfreq.session) || null,
       morSettings: (data.morning && data.morning.settings) || {},
       morCursor: (data.morning && data.morning.cursor) || {},
       morActive: (data.morning && data.morning.active) || null,
@@ -408,6 +438,7 @@
     if (hasObjKeys(data.activity && data.activity.days)) return false;
     if (hasObjKeys(data.recall && data.recall.days)) return false;
     if (data.morning && (hasObjKeys(data.morning.meta) || (data.morning.sessions && data.morning.sessions.length))) return false;
+    if (data.highfreq && (hasObjKeys(data.highfreq.p) || hasObjKeys(data.highfreq.review) || hasObjKeys(data.highfreq.excluded))) return false;
     return true;
   }
 
@@ -812,6 +843,14 @@
         mastered: Array.isArray(outScalars.sprintMastered) ? outScalars.sprintMastered : [],
         weak: Array.isArray(outScalars.sprintWeak) ? outScalars.sprintWeak : []
       },
+      highfreq: {
+        p: outMaps.hfPrefs,
+        review: outMaps.hfReview,
+        excluded: outMaps.hfExcluded,
+        settings: outScalars.hfSettings || { filter: 'all', limit: 30 },
+        daily: mergeNestedCounterTree(hasBase, base && base.highfreq && base.highfreq.daily, local.highfreq.daily, remote.highfreq.daily),
+        session: outScalars.hfSession || null
+      },
       activity: {
         days: mergeNestedCounterTree(hasBase, base && base.activity.days, local.activity.days, remote.activity.days)
       },
@@ -878,6 +917,12 @@
       if (!writeKey(st, STORAGE_KEYS.spPrefs, norm.sprint.p)) ok = false;
       if (!writeKey(st, STORAGE_KEYS.sprintMastered, norm.sprint.mastered)) ok = false;
       if (!writeKey(st, STORAGE_KEYS.sprintWeak, norm.sprint.weak)) ok = false;
+      if (!writeKey(st, STORAGE_KEYS.hfPrefs, norm.highfreq.p)) ok = false;
+      if (!writeKey(st, STORAGE_KEYS.hfReview, norm.highfreq.review)) ok = false;
+      if (!writeKey(st, STORAGE_KEYS.hfExcluded, norm.highfreq.excluded)) ok = false;
+      if (!writeKey(st, STORAGE_KEYS.hfSettings, norm.highfreq.settings)) ok = false;
+      if (!writeKey(st, STORAGE_KEYS.hfDaily, norm.highfreq.daily)) ok = false;
+      if (!writeKey(st, STORAGE_KEYS.hfSession, norm.highfreq.session)) ok = false;
       if (!writeKey(st, STORAGE_KEYS.activity, norm.activity)) ok = false;
       if (norm.recall && norm.recall.days && Object.keys(norm.recall.days).length) {
         if (!writeKey(st, STORAGE_KEYS.recall, norm.recall)) ok = false;
@@ -1375,7 +1420,7 @@
         if (key === STORAGE_KEYS.morActive && isMorActiveAutosave(value)) return;
         _localWriteSeq++;
         renderStatusPills();
-        scheduleDebouncedSync(12000);
+        scheduleDebouncedSync(4500);
       }
     };
     Storage.prototype.removeItem = function (key) {
@@ -1383,7 +1428,7 @@
       if (!_applyingSync && this === localStorage && WATCHED_RAW_KEYS[key]) {
         _localWriteSeq++;
         renderStatusPills();
-        scheduleDebouncedSync(12000);
+        scheduleDebouncedSync(4500);
       }
     };
   }
@@ -1408,13 +1453,13 @@
 
     setInterval(function () {
       if (typeof document !== 'undefined' && document.hidden) return;
-      maybePullSync('poll', 90000);
-    }, 120000);
+      maybePullSync('poll', 35000);
+    }, 45000);
 
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) {
-          setTimeout(function () { maybePullSync('visibility', 20000); }, 350);
+          setTimeout(function () { maybePullSync('visibility', 5000); }, 300);
         } else {
           var st = getStore();
           var hasDirty = !!(st && st.getItem(ACTIVITY_DIRTY_KEY));
@@ -1426,7 +1471,7 @@
       });
     }
     window.addEventListener('focus', function () {
-      setTimeout(function () { maybePullSync('focus', 20000); }, 350);
+      setTimeout(function () { maybePullSync('focus', 5000); }, 300);
     });
     window.addEventListener('online', function () {
       setTimeout(function () { maybePullSync('online', 0); }, 500);
