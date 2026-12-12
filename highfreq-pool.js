@@ -26,11 +26,15 @@
     idx: 0,
     shown: false,
     initialSense: null,
+    fastKeptPending: false,
     undo: null,
     stats: null,
     hardReinforcement: [],
     completionId: '',
     trashQuery: '',
+    cramTab: 'hard_pool',
+    cramMaskCn: true,
+    cramRevealed: {},
     lastDeleted: null,
     toastTimer: null
   };
@@ -140,7 +144,6 @@
     var v = idx.vocabMap[k];
     var h = idx.hbMap[k];
     var merged = Object.assign({}, base);
-    // Keep PDF's core exam meaning as primary cn
     merged.cn = base.cn;
     if (v) {
       if (v.cn_note) merged.cn_note = v.cn_note;
@@ -187,10 +190,11 @@
   function loadSettings() {
     var s = safeJson(SETTINGS_KEY, {});
     var filter = typeof s.filter === 'string' ? s.filter : 'all';
-    var limit = Number(s.limit) || 30;
+    var limit = Number(s.limit) || 50;
     if (limit < 10) limit = 10;
     if (limit > 560) limit = 560;
-    return { filter: filter, limit: limit };
+    var studyMode = (s.studyMode === 'fast_screen') ? 'fast_screen' : 'four_tier';
+    return { filter: filter, limit: limit, studyMode: studyMode };
   }
 
   function saveSettings(partial) {
@@ -270,7 +274,7 @@
     state.completionId = '';
   }
 
-  // ==================== SRS ENGINE (mirrors ReviewCore) ====================
+  // ==================== SRS ENGINE (Final-Sprint 7-Day Compressed) ====================
   function normalizeRating(v) {
     if (typeof global.ReviewCore !== 'undefined' && global.ReviewCore.normalizeRating) {
       return global.ReviewCore.normalizeRating(v);
@@ -292,14 +296,22 @@
     return nextDue || hardDue || 0;
   }
 
+  function isHardWord(en, prefs, meta) {
+    var p = prefs[en];
+    var m = meta[en];
+    if (p === 'mastered' || (m && m.lastRating === 'mastered')) return false;
+    if (p === 'hard') return true;
+    if (m && (m.lastRating === 'forget' || m.lastRating === 'uncertain')) return true;
+    return false;
+  }
+
   function applySrsRating(en, ratingOrFamiliar) {
     var rating = normalizeRating(ratingOrFamiliar);
     var isFamiliar = (rating === 'familiar' || rating === 'mastered');
     var prefs = loadPrefs();
     var hadPref = Object.prototype.hasOwnProperty.call(prefs, en);
     var oldPref = hadPref ? prefs[en] : null;
-    prefs[en] = rating === 'mastered' ? 'mastered' : (isFamiliar ? 'familiar' : 'hard');
-    savePrefs(prefs);
+    var wasHard = oldPref === 'hard';
 
     var meta = loadReviewMeta();
     var hadReview = Object.prototype.hasOwnProperty.call(meta, en);
@@ -315,53 +327,48 @@
       lastRating: rating
     };
 
+    var graduatedFromHard = false;
     if (rating === 'familiar') {
       next.streak++;
-      var intervals = [1, 3, 7, 14, 30, 60, 120];
-      var baseInterval = next.streak <= intervals.length
-        ? intervals[next.streak - 1]
-        : Math.round((Number(old.intervalDays) || 60) * 1.8);
-      if (baseInterval >= 7) {
-        var jitterRatio = 0.85 + Math.random() * 0.3;
-        next.intervalDays = Math.max(5, Math.round(baseInterval * jitterRatio));
+      // Final-sprint compressed intervals: 1 -> 2 -> 3 -> 3 -> 4 days (never skips past exam)
+      var intervals = [1, 2, 3, 3, 4];
+      next.intervalDays = intervals[Math.min(next.streak - 1, intervals.length - 1)];
+      if (wasHard && next.streak < 2) {
+        // Require 2 consecutive familiar ratings to graduate out of the Hard Drill pool
+        prefs[en] = 'hard';
+        next.hardDueAt = now + DAY_MS;
       } else {
-        next.intervalDays = baseInterval;
+        prefs[en] = 'familiar';
+        next.hardDueAt = 0;
+        next.hardHits = 0;
+        if (wasHard) graduatedFromHard = true;
       }
-      next.hardDueAt = 0;
-      next.hardHits = 0;
     } else if (rating === 'mastered') {
       next.streak = Math.max(next.streak, 7) + 2;
       next.intervalDays = 36500;
       next.hardDueAt = 0;
       next.hardHits = 0;
+      prefs[en] = 'mastered';
+      if (wasHard) graduatedFromHard = true;
     } else if (rating === 'uncertain') {
-      next.streak = Math.max(0, Math.floor(next.streak * 0.5));
+      next.streak = 0;
       next.hardHits++;
-      var prevInterval = old.lastRating === 'mastered' ? 14 : Math.min(30, Number(old.intervalDays) || 2);
-      next.intervalDays = Math.max(1, Math.round(prevInterval * 0.5));
-      next.hardDueAt = now + next.intervalDays * DAY_MS;
+      next.intervalDays = 1;
+      next.hardDueAt = now + DAY_MS;
+      prefs[en] = 'hard';
     } else {
       next.streak = 0;
       next.lapses++;
       next.hardHits++;
       next.intervalDays = 1;
-      next.hardDueAt = now + next.intervalDays * DAY_MS;
+      next.hardDueAt = now + DAY_MS;
+      prefs[en] = 'hard';
     }
+
     next.lastReviewAt = now;
     next.nextDueAt = now + next.intervalDays * DAY_MS;
 
-    if (rating === 'familiar' && typeof global.ReviewCore !== 'undefined' && global.ReviewCore.isSprintMode && global.ReviewCore.isSprintMode()) {
-      var daysLeft = global.ReviewCore.getExamDaysLeft ? global.ReviewCore.getExamDaysLeft(now) : 0;
-      if (daysLeft > 4) {
-        var capAt = now + (daysLeft - 3) * DAY_MS;
-        if (next.nextDueAt > capAt) {
-          next.nextDueAt = Math.max(now + DAY_MS, capAt);
-          next.intervalDays = Math.max(1, Math.round((next.nextDueAt - now) / DAY_MS));
-          next.examCapped = true;
-        }
-      }
-    }
-
+    savePrefs(prefs);
     meta[en] = next;
     saveReviewMeta(meta);
 
@@ -372,7 +379,9 @@
       hadReview: hadReview,
       oldReview: oldReview,
       rating: rating,
-      next: next
+      next: next,
+      wasHard: wasHard,
+      graduatedFromHard: graduatedFromHard
     };
   }
 
@@ -478,18 +487,21 @@
       clearSession();
       return;
     }
+    var settings = loadSettings();
     var payload = {
       day: localDayKey(),
       idx: state.idx,
       practiceOnly: !!state.practiceOnly,
       stats: state.stats,
-      filter: loadSettings().filter,
+      filter: settings.filter,
+      studyMode: settings.studyMode,
       items: state.items.map(function (it) {
         return {
           en: it.en,
           kind: it.kind || 'fresh',
           dueAt: it.dueAt || 0,
           lapses: it.lapses || 0,
+          hardHits: it.hardHits || 0,
           isRepeat: !!it.isRepeat,
           repeatType: it.repeatType || '',
           repeatStage: it.repeatStage || 0,
@@ -545,14 +557,16 @@
     state.done = false;
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     state.undo = null;
     return true;
   }
 
   // ==================== POOL BUILDING & STATS ====================
-  function matchesFilter(w, filter) {
+  function matchesFilter(w, filter, prefs, meta) {
     if (!w) return false;
     if (!filter || filter === 'all') return true;
+    if (filter === 'hard_pool') return isHardWord(w.en, prefs, meta);
     if (filter === 't1') return w.tier === 1;
     if (filter === 't2') return w.tier === 2;
     if (filter === 't3') return w.tier === 3;
@@ -574,8 +588,9 @@
     var mastered = 0;
     var due = 0;
     var hard = 0;
+    var reviewing = 0;
     var fresh = 0;
-    var filterCounts = { all: 0, t1: 0, t2: 0, t3: 0, t4: 0, key_forget: 0, trick: 0 };
+    var filterCounts = { all: 0, hard_pool: 0, t1: 0, t2: 0, t3: 0, t4: 0, key_forget: 0, trick: 0 };
 
     all.forEach(function (w) {
       if (excluded[w.en]) {
@@ -593,12 +608,15 @@
       var p = prefs[w.en];
       if (p === 'mastered' || (m && m.lastRating === 'mastered')) {
         mastered++;
+      } else if (isHardWord(w.en, prefs, meta)) {
+        hard++;
+        filterCounts.hard_pool++;
       } else if (!m) {
         fresh++;
       } else {
+        reviewing++;
         var dAt = effectiveDueAt(m);
         if (dAt && dAt <= now) due++;
-        else if (p === 'hard' || m.lastRating === 'forget' || m.lastRating === 'uncertain') hard++;
       }
     });
 
@@ -607,8 +625,10 @@
       active: active,
       removed: removed,
       mastered: mastered,
+      cleared: mastered + removed,
       due: due,
       hard: hard,
+      reviewing: reviewing,
       fresh: fresh,
       filterCounts: filterCounts
     };
@@ -623,23 +643,39 @@
     var dueList = [];
     var hardList = [];
     var freshList = [];
+    // Hard Drill pool is ALWAYS unlimited reroll (never blocked by isRatedToday)
+    var skipTodayGuard = !!includeRatedToday || filter === 'hard_pool';
 
     all.forEach(function (w) {
       if (excluded[w.en]) return;
-      if (!matchesFilter(w, filter)) return;
+      if (!matchesFilter(w, filter, prefs, meta)) return;
       var m = meta[w.en];
       var p = prefs[w.en];
       if (p === 'mastered' || (m && m.lastRating === 'mastered')) return;
-      if (!includeRatedToday && isRatedToday(w.en)) return;
+      if (!skipTodayGuard && isRatedToday(w.en)) return;
 
       var enriched = enrichWord(w);
-      if (!m) {
+      if (isHardWord(w.en, prefs, meta)) {
+        hardList.push({
+          en: w.en,
+          source: 'highfreq',
+          kind: 'hard',
+          dueAt: m ? effectiveDueAt(m) : 0,
+          lapses: m ? (Number(m.lapses) || 0) : 0,
+          hardHits: m ? (Number(m.hardHits) || 0) : 1,
+          streak: m ? (Number(m.streak) || 0) : 0,
+          rank: w.rank,
+          item: enriched
+        });
+      } else if (!m) {
         freshList.push({
           en: w.en,
           source: 'highfreq',
           kind: 'fresh',
           dueAt: 0,
           lapses: 0,
+          hardHits: 0,
+          streak: 0,
           rank: w.rank,
           item: enriched
         });
@@ -652,16 +688,8 @@
             kind: 'due',
             dueAt: dAt,
             lapses: Number(m.lapses) || 0,
-            rank: w.rank,
-            item: enriched
-          });
-        } else if (p === 'hard' || m.lastRating === 'forget' || m.lastRating === 'uncertain') {
-          hardList.push({
-            en: w.en,
-            source: 'highfreq',
-            kind: 'hard',
-            dueAt: dAt,
-            lapses: Number(m.lapses) || 0,
+            hardHits: Number(m.hardHits) || 0,
+            streak: Number(m.streak) || 0,
             rank: w.rank,
             item: enriched
           });
@@ -669,8 +697,17 @@
       }
     });
 
-    // Strict PDF rank order within each priority bucket:
-    // Due first (most overdue / highest frequency), then hard, then fresh in strict T1->T4 order
+    if (filter === 'hard_pool') {
+      // Most stubborn words first, then highest exam frequency
+      hardList.sort(function (a, b) {
+        var scoreA = a.lapses * 2 + a.hardHits;
+        var scoreB = b.lapses * 2 + b.hardHits;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return a.rank - b.rank;
+      });
+      return hardList;
+    }
+
     dueList.sort(function (a, b) {
       if (a.rank !== b.rank) return a.rank - b.rank;
       return (a.dueAt || 0) - (b.dueAt || 0);
@@ -703,7 +740,7 @@
     el.innerHTML =
       '<span class="hf-undo-toast-text">' +
         '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
-        '<span>已移出「<strong>' + esc(en) + '</strong>」</span>' +
+        '<span>已秒删移出「<strong>' + esc(en) + '</strong>」</span>' +
       '</span>' +
       '<button type="button" class="hf-undo-toast-btn" onclick="HighFreqPool.undoLastDelete()">撤销</button>';
     void el.offsetWidth;
@@ -720,11 +757,16 @@
     }
   }
 
-  function formatRatingHint(rating, next) {
+  function formatRatingHint(rating, snap) {
+    var next = snap && snap.next;
     if (rating === 'mastered') return '已熟知 · 永久斩词';
-    if (rating === 'forget') return '已记为不熟 · 组内重现 + 明天复习';
-    if (rating === 'uncertain') return '模糊 · 组内回马枪 + ' + (next && next.intervalDays ? next.intervalDays : 1) + ' 天后复习';
-    return '认识 · ' + (next && next.intervalDays ? next.intervalDays : 1) + ' 天后复习';
+    if (rating === 'forget') return '已留入「不熟攻坚」· 本轮重现 + 随时可滚刷';
+    if (rating === 'uncertain') return '模糊 · 已留入「不熟攻坚」+ 回马枪';
+    if (snap && snap.wasHard) {
+      if (snap.graduatedFromHard) return '连续认识 2 次 · 已稳固出攻坚池！';
+      return '认识 1/2 · 再稳固 1 次即可出攻坚池';
+    }
+    return '认识 · ' + (next && next.intervalDays ? next.intervalDays : 1) + ' 天后复测（考前压缩）';
   }
 
   // ==================== SVG ICONS ====================
@@ -732,10 +774,40 @@
     trash: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
     restore: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
     speaker: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
-    undo: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>'
+    speakerSm: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    list: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7C3.45 8.1 7.11 5.5 12 5.5s8.55 2.6 9.94 6.15a1 1 0 0 1 0 .7C20.55 15.9 16.89 18.5 12 18.5s-8.55-2.6-9.94-6.15Z"/><circle cx="12" cy="12" r="3"/></svg>'
   };
 
-  function renderRateBar(isShown) {
+  function renderRateBar(isShown, studyMode) {
+    if (studyMode === 'fast_screen') {
+      if (state.fastKeptPending) {
+        return '<div class="recite-rate-actions hf-fast-rate-bar" id="hfRateActions">' +
+          '<button type="button" class="recite-rate-btn recite-rate-affirm" style="grid-column:1 / -1;" onclick="HighFreqPool.confirmFastKeepNext()" title="快捷键 空格 / 回车 / 1">' +
+            '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/><path d="M5 12h10"/></svg>' +
+            '<span class="rate-name">已留入攻坚池 · 下一词</span>' +
+            '<span class="rate-hint">空格/回车继续</span>' +
+          '</button>' +
+        '</div>';
+      }
+      return '<div class="recite-rate-actions hf-fast-rate-bar" id="hfRateActions">' +
+        '<button type="button" class="recite-rate-btn recite-rate-forget hf-fast-btn" onclick="HighFreqPool.fastKeep()" title="快捷键 1 / 右滑">' +
+          '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' +
+          '<span class="rate-name">不熟 · 留住多背</span>' +
+          '<span class="rate-hint">' + (isShown ? '留入攻坚池' : '看释义并留住') + '</span>' +
+        '</button>' +
+        '<button type="button" class="recite-rate-btn recite-rate-familiar hf-fast-btn" onclick="HighFreqPool.deleteCurrent()" title="快捷键 2 / Delete / 左滑">' +
+          ICONS.check +
+          '<span class="rate-name">认识 · 秒删移出</span>' +
+          '<span class="rate-hint">进回收站可撤销</span>' +
+        '</button>' +
+      '</div>';
+    }
+
     var flowMode = typeof global.getReciteFlowMode === 'function' ? global.getReciteFlowMode() : 'two_stage';
     if (flowMode === 'direct_4tier') isShown = true;
     if (!isShown) {
@@ -756,13 +828,13 @@
       return '<div class="recite-rate-actions recite-rate-unfamiliar" id="hfRateActions">' +
         '<button class="recite-rate-btn recite-rate-forget recite-rate-affirm" onclick="HighFreqPool.rate(&quot;forget&quot;)" title="快捷键 1 / 空格">' +
           '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/><path d="M5 12h10"/></svg>' +
-          '<span class="rate-name">记住了 · 下一词</span>' +
+          '<span class="rate-name">留入攻坚 · 下一词</span>' +
           '<span class="rate-hint">本轮重现</span>' +
         '</button>' +
         '<button class="recite-rate-btn recite-rate-uncertain" onclick="HighFreqPool.rate(&quot;uncertain&quot;)" title="快捷键 2">' +
           '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
           '<span class="rate-name">模糊</span>' +
-          '<span class="rate-hint">有点印象</span>' +
+          '<span class="rate-hint">留住巩固</span>' +
         '</button>' +
         '<button class="recite-rate-btn recite-rate-familiar" onclick="HighFreqPool.rate(&quot;familiar&quot;)" title="快捷键 3">' +
           '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 9 10.5 14.5 8 12"/></svg>' +
@@ -775,7 +847,7 @@
       '<button class="recite-rate-btn recite-rate-forget" onclick="HighFreqPool.rate(&quot;forget&quot;)" title="快捷键 1">' +
         '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' +
         '<span class="rate-name">记错了</span>' +
-        '<span class="rate-hint">本轮重现</span>' +
+        '<span class="rate-hint">留入攻坚</span>' +
       '</button>' +
       '<button class="recite-rate-btn recite-rate-uncertain" onclick="HighFreqPool.rate(&quot;uncertain&quot;)" title="快捷键 2">' +
         '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
@@ -785,7 +857,7 @@
       '<button class="recite-rate-btn recite-rate-familiar" onclick="HighFreqPool.rate(&quot;familiar&quot;)" title="快捷键 3">' +
         '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 9 10.5 14.5 8 12"/></svg>' +
         '<span class="rate-name">认识</span>' +
-        '<span class="rate-hint">顺利通过</span>' +
+        '<span class="rate-hint">1-3天复测</span>' +
       '</button>' +
       '<button class="recite-rate-btn recite-rate-mastered" onclick="HighFreqPool.rate(&quot;mastered&quot;)" title="快捷键 4">' +
         '<svg class="rate-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 12 12 17 22 7"/><polyline points="2 12 7 17"/></svg>' +
@@ -806,17 +878,16 @@
     var s = getSummaryCounts();
     var homeMeta = document.getElementById('statHighFreqMeta');
     if (homeMeta) {
-      var doneCount = s.mastered + s.removed;
-      homeMeta.textContent = s.active + ' 词在池 · ' + s.mastered + ' 熟知' + (s.removed ? (' · ' + s.removed + ' 已移出') : '');
+      homeMeta.textContent = '已斩 ' + s.cleared + '/' + s.total + ' · 攻坚 ' + s.hard + ' 词 · 待筛 ' + s.fresh + ' 词';
       var bar = document.getElementById('homeHighFreqBar');
       if (bar) {
-        var pct = s.total ? Math.min(100, Math.round((doneCount / s.total) * 100)) : 0;
+        var pct = s.total ? Math.min(100, Math.round((s.cleared / s.total) * 100)) : 0;
         bar.style.width = pct + '%';
       }
     }
     var libMeta = document.getElementById('libraryHighFreqMeta');
     if (libMeta) {
-      libMeta.textContent = s.active + ' 词在池 · 12 年真题按考频降序 · 主动回忆四档筛查';
+      libMeta.textContent = '已斩 ' + s.cleared + ' · 留住攻坚 ' + s.hard + ' · 待筛 ' + s.fresh + ' · 极速快筛/四档精背';
     }
   }
 
@@ -841,12 +912,50 @@
     renderCard(c);
   }
 
+  function renderBattleBar(summary) {
+    var t = Math.max(1, summary.total);
+    var pCleared = (summary.cleared / t) * 100;
+    var pHard = (summary.hard / t) * 100;
+    var pReview = (summary.reviewing / t) * 100;
+    var pFresh = Math.max(0, 100 - pCleared - pHard - pReview);
+    return '<div class="hf-battle-card">' +
+      '<div class="hf-battle-head">' +
+        '<span>560 词考前过筛战况</span>' +
+        '<strong>已清空 ' + Math.round(pCleared) + '%</strong>' +
+      '</div>' +
+      '<div class="hf-battle-bar" role="img" aria-label="已清空、留住攻坚与待首筛比例">' +
+        '<i class="is-cleared" style="width:' + pCleared.toFixed(1) + '%"></i>' +
+        '<i class="is-review" style="width:' + pReview.toFixed(1) + '%"></i>' +
+        '<i class="is-hard" style="width:' + pHard.toFixed(1) + '%"></i>' +
+        '<i class="is-fresh" style="width:' + pFresh.toFixed(1) + '%"></i>' +
+      '</div>' +
+      '<div class="hf-battle-legend">' +
+        '<span><b class="dot-cleared"></b>已斩/移出 ' + summary.cleared + '</span>' +
+        '<span><b class="dot-hard"></b>留住攻坚 ' + summary.hard + '</span>' +
+        (summary.reviewing ? '<span><b class="dot-review"></b>复测中 ' + summary.reviewing + '</span>' : '') +
+        '<span><b class="dot-fresh"></b>待首筛 ' + summary.fresh + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
   function renderSetup(c) {
     var settings = loadSettings();
     var summary = getSummaryCounts();
     state.pool = buildPool(settings.filter, false);
 
+    var modeHtml = '<div class="hf-mode-switch">' +
+      '<button type="button" class="hf-mode-btn' + (settings.studyMode === 'fast_screen' ? ' active' : '') + '" onclick="HighFreqPool.chooseStudyMode(&quot;fast_screen&quot;)">' +
+        '<span class="hf-mode-title">' + ICONS.bolt + '<span>极速快筛</span></span>' +
+        '<small>1下过词：认识秒删 · 不熟留住</small>' +
+      '</button>' +
+      '<button type="button" class="hf-mode-btn' + (settings.studyMode === 'four_tier' ? ' active' : '') + '" onclick="HighFreqPool.chooseStudyMode(&quot;four_tier&quot;)">' +
+        '<span class="hf-mode-title"><span>四档精背</span></span>' +
+        '<small>两阶段自省 · 组内重现 · 1-3天复测</small>' +
+      '</button>' +
+    '</div>';
+
     var filters = [
+      { id: 'hard_pool', label: '留住攻坚', count: summary.filterCounts.hard_pool, accent: 'hard' },
       { id: 'all', label: '全部梯队', count: summary.filterCounts.all },
       { id: 't1', label: 'T1 核弹', count: summary.filterCounts.t1 },
       { id: 't2', label: 'T2 高复现', count: summary.filterCounts.t2 },
@@ -865,91 +974,90 @@
       '</button>';
     }).join('') + '</div>';
 
-    var poolDue = 0, poolHard = 0, poolFresh = 0;
-    state.pool.forEach(function (it) {
-      if (it.kind === 'due') poolDue++;
-      else if (it.kind === 'hard') poolHard++;
-      else poolFresh++;
-    });
-
-    var statsHtml = '<div class="debt-breakdown-grid">' +
-      '<div class="debt-stat-box"><span class="debt-stat-num fresh">' + poolFresh + '</span><span class="debt-stat-lbl">待筛新词</span></div>' +
-      '<div class="debt-stat-box"><span class="debt-stat-num overdue">' + poolDue + '</span><span class="debt-stat-lbl">到期复习</span></div>' +
-      '<div class="debt-stat-box"><span class="debt-stat-num hard">' + poolHard + '</span><span class="debt-stat-lbl">不熟巩固</span></div>' +
-      '<div class="debt-stat-box"><span class="debt-stat-num" style="color:var(--ok,#15803d)">' + summary.mastered + '</span><span class="debt-stat-lbl">已熟知</span></div>' +
-    '</div>';
-
     var selected = settings.limit;
-    var choices = [20, 30, 50, 60, 80, 100];
+    var choices = [20, 30, 50, 100, 560];
     var isCustom = choices.indexOf(selected) < 0;
     var limitButtons = choices.map(function (n) {
-      return '<button type="button" class="recite-limit' + (selected === n ? ' active' : '') + '" onclick="HighFreqPool.chooseLimit(' + n + ')">' + n + '</button>';
+      var label = n === 560 ? '全部' : String(n);
+      return '<button type="button" class="recite-limit' + (selected === n ? ' active' : '') + '" onclick="HighFreqPool.chooseLimit(' + n + ')">' + label + '</button>';
     }).join('');
 
     var planned = Math.min(selected, state.pool.length);
     var actionHtml = '';
     if (state.pool.length > 0) {
+      var availNote = settings.filter === 'hard_pool'
+        ? '留住攻坚共 ' + state.pool.length + ' 词 · 按遗忘次数降序 · 当天无限滚刷（连认 2 次自动出列）'
+        : '当前筛选待刷 ' + state.pool.length + ' 词 · ' + (settings.studyMode === 'fast_screen' ? '极速快筛模式（熟词僻义自动防误杀提醒）' : '考前压缩排程 1→2→3 天');
+      var ctaLabel = settings.studyMode === 'fast_screen'
+        ? ('开始极速快筛 ' + planned + ' 词')
+        : (settings.filter === 'hard_pool' ? ('开始死磕攻坚 ' + planned + ' 词') : ('开始四档精背 ' + planned + ' 词'));
       actionHtml =
-        '<div class="recite-limit-grid">' + limitButtons + '</div>' +
+        '<div class="recite-limit-grid hf-limit-grid-5">' + limitButtons + '</div>' +
         '<div class="recite-custom-row">' +
           '<span class="recite-custom-label">自定义词量：</span>' +
           '<input type="number" id="hfCustomLimitInput" class="recite-custom-input" min="10" max="560" step="5" value="' + selected + '" onkeydown="if(event.key===&quot;Enter&quot;)HighFreqPool.applyCustomLimit(this.value)">' +
           '<button type="button" class="recite-custom-btn" onclick="HighFreqPool.applyCustomLimit(document.getElementById(&quot;hfCustomLimitInput&quot;).value)">设定</button>' +
           (isCustom ? '<span class="recite-custom-tag">当前: ' + selected + ' 词</span>' : '') +
         '</div>' +
-        '<div class="recite-availability">当前筛选今日待筛 ' + state.pool.length + ' 词 · 严格按考频降序推进 · 误删可随时从回收站恢复</div>' +
-        '<button type="button" class="task-button" onclick="HighFreqPool.start()">开始筛查 ' + planned + ' 词</button>';
+        '<div class="recite-availability">' + availNote + '</div>' +
+        '<button type="button" class="task-button" onclick="HighFreqPool.start()">' + ctaLabel + '</button>';
     } else {
       var anyActive = buildPool(settings.filter, true);
+      var emptyMsg = settings.filter === 'hard_pool'
+        ? '当前还没有留住的攻坚词！可以先用「极速快筛」把 560 词过一遍，不熟的会自动归集到这里。'
+        : ('当前筛选下今日待刷已清零。' + (anyActive.length ? '<br>还有 ' + anyActive.length + ' 个未斩词今日已评过，可加练一轮。' : ''));
       actionHtml =
-        '<div class="review-empty" style="margin:12px 0;">当前筛选下今日待筛已清零。' +
-        (anyActive.length ? '<br>还有 ' + anyActive.length + ' 个未熟知词今日已评过，可加练一轮。' : '') + '</div>' +
+        '<div class="review-empty" style="margin:12px 0;">' + emptyMsg + '</div>' +
         (anyActive.length ? '<button type="button" class="task-button" onclick="HighFreqPool.startPracticeAll()">加练本筛选（不推进间隔）</button>' : '');
     }
 
-    var trashBarHtml =
-      '<div class="hf-trash-entry-bar">' +
+    var bottomToolsHtml =
+      '<div class="hf-bottom-tools">' +
+        '<button type="button" class="hf-trash-entry-btn hf-cram-entry-btn" onclick="HighFreqPool.openCram()">' +
+          '<span class="hf-trash-entry-left">' + ICONS.list + '<span>硬骨头速览表</span></span>' +
+          '<span class="hf-cram-entry-count">' + summary.hard + ' 词 ›</span>' +
+        '</button>' +
         '<button type="button" class="hf-trash-entry-btn" onclick="HighFreqPool.openTrash()">' +
-          '<span class="hf-trash-entry-left">' + ICONS.trash + '<span>回收站 · 已移出队列</span></span>' +
+          '<span class="hf-trash-entry-left">' + ICONS.trash + '<span>回收站 · 已移出</span></span>' +
           '<span class="hf-trash-entry-count">' + summary.removed + ' 词 ›</span>' +
         '</button>' +
       '</div>';
 
     c.innerHTML = '<div class="recite-setup">' +
       '<div class="recite-setup-header">' +
-        '<h2>真题高频 560 词 · 独立筛查池</h2>' +
-        '<div class="debt-badge debt-badge-healthy"><span>在池 ' + summary.active + ' / ' + summary.total + '</span></div>' +
+        '<h2>真题高频 560 词 · 考前快筛攻坚</h2>' +
       '</div>' +
-      '<p>2014–2025 考研英语一 84 单元按「篇数 → 次数 → 年份」降序分级。点击卡片删除键即可秒移出队列，误删可随时撤回或从回收站恢复。</p>' +
+      renderBattleBar(summary) +
+      modeHtml +
       filterHtml +
-      statsHtml +
       actionHtml +
-      trashBarHtml +
+      bottomToolsHtml +
     '</div>';
   }
 
   function renderDone(c) {
     var day = getTodayStats();
-    var title = state.practiceOnly ? '高频加练完成' : '本轮真题高频筛查完成';
+    var summary = getSummaryCounts();
+    var title = state.practiceOnly ? '高频加练完成' : '本轮真题高频已完成';
     var uniqueCount = state.items.filter(function (it) { return it && !it.isRepeat && !it.isSpacer; }).length;
-    var repeatNote = state.practiceOnly
-      ? '本轮为加练轮，未再次推进复习间隔。'
-      : '同一天已评分词默认不再进入新任务，下次按间隔自动到期。';
     c.innerHTML =
       '<div class="recite-summary">' +
         '<h2>' + title + '</h2>' +
-        '<div class="recite-summary-sub">本次 ' + uniqueCount + ' 词 · 今日累计 ' + day.completed + ' 词</div>' +
+        '<div class="recite-summary-sub">本轮 ' + uniqueCount + ' 词 · 今日累计 ' + day.completed + ' 词</div>' +
+        renderBattleBar(summary) +
         '<div class="recite-summary-grid">' +
           '<div class="recite-summary-stat"><div class="recite-summary-num">' + (state.stats ? state.stats.familiar : 0) + '</div><div class="recite-summary-label">本次认识/熟知</div></div>' +
-          '<div class="recite-summary-stat"><div class="recite-summary-num">' + (state.stats ? state.stats.hard : 0) + '</div><div class="recite-summary-label">本次不熟/模糊</div></div>' +
-          '<div class="recite-summary-stat"><div class="recite-summary-num">' + (state.stats ? state.stats.due : 0) + '</div><div class="recite-summary-label">其中到期词</div></div>' +
-          '<div class="recite-summary-stat"><div class="recite-summary-num">' + Object.keys(loadExcluded()).length + '</div><div class="recite-summary-label">已移出回收站</div></div>' +
+          '<div class="recite-summary-stat"><div class="recite-summary-num">' + (state.stats ? state.stats.hard : 0) + '</div><div class="recite-summary-label">本次留住攻坚</div></div>' +
+          '<div class="recite-summary-stat"><div class="recite-summary-num">' + summary.hard + '</div><div class="recite-summary-label">当前攻坚总数</div></div>' +
+          '<div class="recite-summary-stat"><div class="recite-summary-num">' + summary.removed + '</div><div class="recite-summary-label">已移出回收站</div></div>' +
         '</div>' +
-        '<div class="daily-review-note">今日累计：熟悉 ' + day.familiar + ' · 不熟 ' + day.hard + ' · 完成 ' + day.sessions + ' 轮<br>' + repeatNote + '</div>' +
-        (!state.practiceOnly && state.hardReinforcement.length
-          ? '<button type="button" class="task-button" onclick="HighFreqPool.startHardReinforcement()">再过一遍本轮不熟词（' + state.hardReinforcement.length + ' 词）</button>'
+        (summary.hard > 0
+          ? '<button type="button" class="task-button" onclick="HighFreqPool.startHardDrillNow()">立即滚刷「留住攻坚」（' + summary.hard + ' 词）</button>'
           : '') +
-        '<button type="button" class="task-button" onclick="HighFreqPool.startRepeat()" style="margin-top:10px;">再背本轮（练习）</button>' +
+        (!state.practiceOnly && state.hardReinforcement.length
+          ? '<button type="button" class="task-button" onclick="HighFreqPool.startHardReinforcement()" style="margin-top:10px;background:#0369a1;">再过一遍本轮不熟词（' + state.hardReinforcement.length + ' 词）</button>'
+          : '') +
+        '<button type="button" class="task-button" onclick="HighFreqPool.openCram()" style="margin-top:10px;background:#475569;">打开硬骨头速览表</button>' +
         '<div class="vocab-card-controls">' +
           '<button type="button" class="vc-btn" aria-label="上一步" onclick="HighFreqPool.undoLast()"' + (state.undo ? '' : ' disabled') + '>' + ICONS.undo + '</button>' +
           '<button type="button" class="vc-btn vc-btn-main" onclick="HighFreqPool.backToSetup()">继续下一轮</button>' +
@@ -959,27 +1067,30 @@
 
   function renderCard(c) {
     if (state.idx < 0 || state.idx >= state.items.length) state.idx = 0;
+    var settings = loadSettings();
+    var studyMode = settings.studyMode;
     var flowMode = typeof global.getReciteFlowMode === 'function' ? global.getReciteFlowMode() : 'two_stage';
-    var isEffectiveShown = (flowMode === 'direct_4tier') ? true : state.shown;
+    var isEffectiveShown = (studyMode === 'four_tier' && flowMode === 'direct_4tier') ? true : state.shown;
     var entry = state.items[state.idx];
     var w = entry.item;
     var hidden = isEffectiveShown ? '' : ' recite-hidden';
     var tierInfo = TIER_LABELS[w.tier] || TIER_LABELS[4];
 
-    var isLeech = !!(entry.isRepeat && (entry.repeatCount || 0) >= 4 && !entry.leechFinalTry);
+    var isLeech = !!(studyMode === 'four_tier' && entry.isRepeat && (entry.repeatCount || 0) >= 4 && !entry.leechFinalTry);
     var isSpacer = !!entry.isSpacer;
-    if (isLeech || isSpacer) {
+    if (isLeech || isSpacer || state.fastKeptPending) {
       isEffectiveShown = true;
       hidden = '';
     }
 
-    var tag = '真题高频';
+    var tag = studyMode === 'fast_screen' ? '极速快筛' : '四档精背';
     if (state.practiceOnly) tag = '高频加练';
     else if (isSpacer) tag = '回溯巩固';
     else if (isLeech) tag = '认知熔断';
     else if (entry.isRepeat) tag = '重现攻克';
-    else if (entry.kind === 'fresh') tag = '首次筛查';
-    else if (entry.kind === 'due') tag = '到期复习';
+    else if (settings.filter === 'hard_pool') tag = '留住攻坚';
+    else if (entry.kind === 'fresh') tag = studyMode === 'fast_screen' ? '极速首筛' : '首次筛查';
+    else if (entry.kind === 'due') tag = '考前复测';
     else if (entry.kind === 'hard') tag = '不熟强化';
 
     var extraMetaTag = '';
@@ -996,6 +1107,9 @@
       extraMetaTag = '<span class="vc-tag-lapses">遗忘 ' + entry.lapses + ' 次</span>';
     }
 
+    var hasKeyForget = Array.isArray(w.tags) && w.tags.indexOf('重点忘记') !== -1;
+    var hasTrick = Array.isArray(w.tags) && w.tags.indexOf('熟词僻义') !== -1;
+
     var pdfTagsHtml = '';
     if (!isSpacer && Array.isArray(w.tags) && w.tags.length) {
       pdfTagsHtml = w.tags.map(function (t) {
@@ -1011,6 +1125,16 @@
     var freqPillHtml = !isSpacer
       ? '<span class="hf-freq-pill">' + w.passages + '篇 / ' + w.count + '次 / ' + w.years + '年</span>'
       : '';
+
+    // Anti-misdelete trap guard on front of card!
+    var trapBannerHtml = '';
+    if (!isEffectiveShown && !isSpacer && (hasKeyForget || hasTrick)) {
+      var trapCls = hasKeyForget ? 'is-danger' : 'is-warn';
+      var trapText = (hasKeyForget && hasTrick)
+        ? '高危重点忘记 + 熟词僻义 · 请先翻面核对再决定删留'
+        : (hasKeyForget ? '考前高危「重点忘记」词 · 建议核对释义后再斩' : '「熟词僻义」陷阱词 · 切勿凭第一印象误删');
+      trapBannerHtml = '<div class="hf-trap-guard ' + trapCls + '">' + ICONS.alert + '<span>' + trapText + '</span></div>';
+    }
 
     var leechBannerHtml = isLeech
       ? '<div class="vc-leech-banner"><div class="vc-leech-hdr">' +
@@ -1035,7 +1159,7 @@
         '<button type="button" class="vc-leech-btn vc-leech-retry" onclick="HighFreqPool.leechAction(&quot;retry&quot;)" title="快捷键 2 / 空格"><span>消化完毕 · 队尾最后检验</span></button>' +
       '</div>';
     } else {
-      customRateBarHtml = renderRateBar(isEffectiveShown);
+      customRateBarHtml = renderRateBar(isEffectiveShown, studyMode);
     }
 
     var detailHtml = typeof global.cardDetailMarkup === 'function' ? global.cardDetailMarkup(w, hidden) : '';
@@ -1059,6 +1183,9 @@
     (w.hbCn ? '<div class="hf-extra-cn-box' + hidden + '"><span class="hf-extra-cn-label">红宝书补充</span><div class="hf-extra-cn-text">' + esc(w.hbCn) + '</div></div>' : '');
 
     var phoneticHtml = w.phonetic ? '<div class="vc-phonetic hf-phonetic">' + esc(w.phonetic) + '</div>' : '';
+    var promptSub = studyMode === 'fast_screen'
+      ? '左滑秒删 · 右滑留住 · 点空白翻面核对'
+      : '按空格键翻转 · 按 Delete 移出队列';
 
     c.innerHTML =
       '<div class="vocab-card-shell">' +
@@ -1076,12 +1203,13 @@
               '<div><div class="vc-word">' + esc(w.en) + '</div>' + phoneticHtml + '</div>' +
               '<button class="vc-pronounce-btn" type="button" aria-label="朗读" onclick="event.stopPropagation();playCardWordAudio(&quot;' + esc(w.en) + '&quot;)">' + ICONS.speaker + '</button>' +
             '</div>' +
+            trapBannerHtml +
             spacerHintHtml +
             '<div class="vc-phase1-prompt' + (isEffectiveShown ? ' hidden' : '') + '">' +
               '<div class="vc-prompt-box">' +
                 '<svg class="vc-prompt-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>' +
                 '<span class="vc-prompt-text">点击展开考场释义与例句</span>' +
-                '<span class="vc-prompt-sub">按空格键翻转 · 按 Delete 移出队列</span>' +
+                '<span class="vc-prompt-sub">' + promptSub + '</span>' +
               '</div>' +
             '</div>' +
             '<div class="vc-phase2-content' + hidden + '" id="hfPhase2">' +
@@ -1101,10 +1229,7 @@
         '</div>' +
         customRateBarHtml +
         '<div class="vc-hint">' +
-          '<button type="button" class="home-link" onclick="HighFreqPool.toggleFlowMode()">' +
-            (flowMode === 'direct_4tier' ? '常驻四档 (点击切自省)' : '两阶段自省 (点击切常驻)') +
-          '</button> · ' +
-          '<button type="button" class="home-link" onclick="HighFreqPool.resetSession()">重选梯队/词量</button>' +
+          '<button type="button" class="home-link" onclick="HighFreqPool.resetSession()">重选梯队/模式</button>' +
         '</div>' +
       '</div>';
 
@@ -1115,27 +1240,117 @@
   function bindSwipe() {
     var card = document.getElementById('hfReciteCard');
     if (!card || typeof global.WordsMotion === 'undefined' || typeof global.WordsMotion.bindCardSwipe !== 'function') return;
+    var studyMode = loadSettings().studyMode;
     global.WordsMotion.bindCardSwipe(card, {
       edgeReserve: 22,
       touchAction: 'none',
       onReveal: function (x) {
+        if (studyMode === 'fast_screen') return;
         var fm = typeof global.getReciteFlowMode === 'function' ? global.getReciteFlowMode() : 'two_stage';
         if (!state.shown && fm !== 'direct_4tier') {
           showCard((x && x > 0) ? 'unfamiliar' : 'familiar');
         }
       },
       onLeft: function () {
-        rate('familiar');
+        if (studyMode === 'fast_screen') {
+          deleteCurrent();
+        } else {
+          rate('familiar');
+        }
       },
       onRight: function () {
-        var fm = typeof global.getReciteFlowMode === 'function' ? global.getReciteFlowMode() : 'two_stage';
-        if (!state.shown && fm !== 'direct_4tier') {
-          showCard('unfamiliar');
+        if (studyMode === 'fast_screen') {
+          fastKeep();
         } else {
-          rate('forget');
+          var fm = typeof global.getReciteFlowMode === 'function' ? global.getReciteFlowMode() : 'two_stage';
+          if (!state.shown && fm !== 'direct_4tier') {
+            showCard('unfamiliar');
+          } else {
+            rate('forget');
+          }
         }
       }
     });
+  }
+
+  // ==================== RENDER CRAM SHEET (硬骨头速览表) ====================
+  function renderCram() {
+    var c = document.getElementById('highFreqCramContainer');
+    if (!c) return;
+    updateTrashBadges();
+    var all = getAllWords();
+    var excluded = loadExcluded();
+    var prefs = loadPrefs();
+    var meta = loadReviewMeta();
+    var summary = getSummaryCounts();
+
+    var tab = state.cramTab || 'hard_pool';
+    var list = [];
+    all.forEach(function (w) {
+      if (excluded[w.en]) return;
+      if (tab === 'hard_pool') {
+        if (isHardWord(w.en, prefs, meta)) list.push(w);
+      } else if (tab === 'key_forget') {
+        if (Array.isArray(w.tags) && w.tags.indexOf('重点忘记') !== -1) list.push(w);
+      } else if (tab === 'trick') {
+        if (Array.isArray(w.tags) && w.tags.indexOf('熟词僻义') !== -1) list.push(w);
+      } else if (tab === 't1') {
+        if (w.tier === 1) list.push(w);
+      }
+    });
+
+    if (tab === 'hard_pool') {
+      list.sort(function (a, b) {
+        var ma = meta[a.en] || {}, mb = meta[b.en] || {};
+        var sa = (Number(ma.lapses) || 0) * 2 + (Number(ma.hardHits) || 0);
+        var sb = (Number(mb.lapses) || 0) * 2 + (Number(mb.hardHits) || 0);
+        if (sb !== sa) return sb - sa;
+        return a.rank - b.rank;
+      });
+    }
+
+    var tabsHtml = '<div class="hf-cram-tabs">' +
+      '<button type="button" class="hf-filter-chip is-hard' + (tab === 'hard_pool' ? ' active' : '') + '" onclick="HighFreqPool.chooseCramTab(&quot;hard_pool&quot;)"><span>留住攻坚</span><em>' + summary.filterCounts.hard_pool + '</em></button>' +
+      '<button type="button" class="hf-filter-chip is-danger' + (tab === 'key_forget' ? ' active' : '') + '" onclick="HighFreqPool.chooseCramTab(&quot;key_forget&quot;)"><span>重点忘记</span><em>' + summary.filterCounts.key_forget + '</em></button>' +
+      '<button type="button" class="hf-filter-chip is-warn' + (tab === 'trick' ? ' active' : '') + '" onclick="HighFreqPool.chooseCramTab(&quot;trick&quot;)"><span>熟词僻义</span><em>' + summary.filterCounts.trick + '</em></button>' +
+      '<button type="button" class="hf-filter-chip' + (tab === 't1' ? ' active' : '') + '" onclick="HighFreqPool.chooseCramTab(&quot;t1&quot;)"><span>T1 核弹</span><em>' + summary.filterCounts.t1 + '</em></button>' +
+    '</div>';
+
+    var barHtml = '<div class="hf-cram-toolbar">' +
+      '<button type="button" class="hf-cram-mask-btn' + (state.cramMaskCn ? ' active' : '') + '" onclick="HighFreqPool.toggleCramMask()">' +
+        ICONS.eye + '<span>' + (state.cramMaskCn ? '遮住中文自测中（点单行偷看）' : '已显示全部中文（点此遮罩自测）') + '</span>' +
+      '</button>' +
+      (tab === 'hard_pool' && list.length ? '<button type="button" class="hf-trash-restore-all" onclick="HighFreqPool.startHardDrillNow()">开刷 ' + list.length + ' 词</button>' : '') +
+    '</div>';
+
+    if (!list.length) {
+      c.innerHTML = tabsHtml + barHtml + '<div class="archive-empty">该分类下暂无词条。可先用「极速快筛」把不熟词留进攻坚池。</div>';
+      return;
+    }
+
+    var rowsHtml = list.map(function (w) {
+      var tierInfo = TIER_LABELS[w.tier] || TIER_LABELS[4];
+      var m = meta[w.en];
+      var lapses = m ? (Number(m.lapses) || 0) : 0;
+      var revealed = !state.cramMaskCn || !!state.cramRevealed[w.en];
+      return '<div class="hf-cram-row" onclick="HighFreqPool.toggleCramRow(&quot;' + esc(w.en) + '&quot;)">' +
+        '<div class="hf-cram-main">' +
+          '<div class="hf-trash-word-line">' +
+            '<span class="hf-tier-badge ' + tierInfo.cls + '">' + tierInfo.code + '</span>' +
+            '<strong class="hf-trash-en">' + esc(w.en) + '</strong>' +
+            '<span class="hf-freq-pill">' + w.passages + '篇/' + w.count + '次</span>' +
+            (lapses ? '<span class="hf-meta-pill hf-pill-danger">忘' + lapses + '次</span>' : '') +
+          '</div>' +
+          '<div class="hf-cram-cn' + (revealed ? '' : ' is-masked') + '">' + esc(w.cn) + '</div>' +
+        '</div>' +
+        '<div class="hf-cram-actions" onclick="event.stopPropagation()">' +
+          '<button type="button" class="hf-cram-icon-btn" aria-label="朗读" onclick="playCardWordAudio(&quot;' + esc(w.en) + '&quot;)">' + ICONS.speakerSm + '</button>' +
+          '<button type="button" class="hf-cram-slash-btn" aria-label="秒删斩词" title="已掌握 · 移入回收站" onclick="HighFreqPool.deleteFromCram(&quot;' + esc(w.en) + '&quot;)">斩</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    c.innerHTML = tabsHtml + barHtml + '<div class="hf-trash-list">' + rowsHtml + '</div>';
   }
 
   // ==================== RENDER TRASH VIEW ====================
@@ -1160,7 +1375,7 @@
       '</div>';
 
     if (!list.length) {
-      c.innerHTML = headerHtml + '<div class="archive-empty">回收站为空。筛查时点击删除的词会暂存在这里，随时可恢复。</div>';
+      c.innerHTML = headerHtml + '<div class="archive-empty">回收站为空。快筛或精背时秒删的词会暂存在这里，随时可恢复。</div>';
       return;
     }
     if (!filtered.length) {
@@ -1204,6 +1419,7 @@
       state.idx = 0;
       state.shown = false;
       state.initialSense = null;
+      state.fastKeptPending = false;
       state.undo = null;
       restoreSession();
       render();
@@ -1222,7 +1438,19 @@
     renderTrash();
   }
 
-  function backFromTrash() {
+  function openCram(optTab) {
+    if (typeof global.stopAll === 'function') global.stopAll();
+    if (optTab) state.cramTab = optTab;
+    else {
+      var s = getSummaryCounts();
+      state.cramTab = s.hard > 0 ? 'hard_pool' : 'key_forget';
+    }
+    state.cramRevealed = {};
+    if (typeof global.showView === 'function') global.showView('highfreq-cram', { skipHomeStats: true });
+    renderCram();
+  }
+
+  function backFromSub() {
     if (state.done && !state.items.length) {
       state.started = false;
       state.done = false;
@@ -1233,6 +1461,12 @@
       global.showView('highfreq', { skipHomeStats: true });
       render();
     }
+  }
+
+  function chooseStudyMode(mode) {
+    saveSettings({ studyMode: mode === 'fast_screen' ? 'fast_screen' : 'four_tier' });
+    if (typeof global.haptic === 'function') global.haptic(8);
+    render();
   }
 
   function chooseFilter(filter) {
@@ -1268,6 +1502,7 @@
     state.idx = 0;
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     state.undo = null;
     state.done = false;
     state.started = true;
@@ -1281,6 +1516,12 @@
     render();
   }
 
+  function startHardDrillNow() {
+    saveSettings({ filter: 'hard_pool', studyMode: 'four_tier', limit: 560 });
+    if (typeof global.showView === 'function') global.showView('highfreq', { skipHomeStats: true });
+    start();
+  }
+
   function startPracticeAll() {
     var settings = loadSettings();
     var all = buildPool(settings.filter, true);
@@ -1290,6 +1531,7 @@
     state.idx = 0;
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     state.undo = null;
     state.done = false;
     state.started = true;
@@ -1308,6 +1550,7 @@
     state.idx = 0;
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     state.undo = null;
     state.done = false;
     state.started = true;
@@ -1327,6 +1570,7 @@
     state.idx = 0;
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     state.undo = null;
     state.done = false;
     state.started = true;
@@ -1345,12 +1589,13 @@
     state.idx = 0;
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     state.undo = null;
     render();
   }
 
   function resetSession() {
-    if (!confirm('重新选择梯队或词量？本轮已评分与已移出的记录都会保留。')) return;
+    if (!confirm('重新选择梯队或模式？本轮已评分与已移出的记录都会保留。')) return;
     backToSetup();
   }
 
@@ -1365,12 +1610,14 @@
       card.querySelectorAll('.recite-hidden').forEach(function (el) { el.classList.remove('recite-hidden'); });
       var p1 = card.querySelector('.vc-phase1-prompt');
       if (p1) p1.classList.add('hidden');
+      var trap = card.querySelector('.hf-trap-guard');
+      if (trap) trap.style.display = 'none';
       var p2 = card.querySelector('.vc-phase2-content');
       if (p2) p2.classList.remove('recite-hidden');
     }
     var rateContainer = document.getElementById('hfRateActions');
     if (rateContainer) {
-      rateContainer.outerHTML = renderRateBar(true);
+      rateContainer.outerHTML = renderRateBar(true, loadSettings().studyMode);
     }
   }
 
@@ -1390,6 +1637,7 @@
   }
 
   function advanceQueue() {
+    state.fastKeptPending = false;
     if (state.idx < state.items.length - 1) {
       state.idx++;
       saveSession();
@@ -1401,6 +1649,55 @@
     state.shown = false;
     state.initialSense = null;
     render();
+  }
+
+  // Fast Screen: "不熟 · 留住多背"
+  function fastKeep() {
+    var entry = state.items[state.idx];
+    if (!entry) return;
+    if (!state.shown && !state.fastKeptPending) {
+      // Mark into hard_pool right now and reveal core meaning + play audio so user glances at it
+      var srsSnap = applySrsRating(entry.en, 'forget');
+      markRatedToday(entry.en, 1);
+      if (!state.stats) state.stats = { id: Date.now().toString(36), familiar: 0, hard: 0, due: 0, target: state.items.length };
+      state.stats.hard++;
+      state.hardReinforcement.push(entry);
+      state.undo = {
+        idx: state.idx,
+        entry: entry,
+        srsSnap: srsSnap,
+        familiar: false,
+        rating: 'forget',
+        isFastKeep: true,
+        stats: Object.assign({}, state.stats, { hard: Math.max(0, state.stats.hard - 1) })
+      };
+      state.fastKeptPending = true;
+      state.shown = true;
+      if (typeof global.haptic === 'function') global.haptic(14);
+      if (typeof global.playCardWordAudio === 'function') global.playCardWordAudio(entry.en);
+      showFeedback('已留入「留住攻坚」· 看完点下一词');
+      render();
+      return;
+    }
+    if (state.fastKeptPending) {
+      advanceQueue();
+      return;
+    }
+    // Already peeked manually -> mark hard and advance immediately
+    var srsSnap2 = applySrsRating(entry.en, 'forget');
+    markRatedToday(entry.en, 1);
+    if (!state.stats) state.stats = { id: Date.now().toString(36), familiar: 0, hard: 0, due: 0, target: state.items.length };
+    var prevStats = Object.assign({}, state.stats);
+    state.stats.hard++;
+    state.hardReinforcement.push(entry);
+    state.undo = { idx: state.idx, entry: entry, srsSnap: srsSnap2, familiar: false, rating: 'forget', stats: prevStats };
+    if (typeof global.haptic === 'function') global.haptic(14);
+    showFeedback('已留入「留住攻坚」');
+    advanceQueue();
+  }
+
+  function confirmFastKeepNext() {
+    if (state.fastKeptPending) advanceQueue();
   }
 
   function passSpacer() {
@@ -1462,7 +1759,7 @@
     if (!state.practiceOnly && !entry.isRepeat) {
       srsSnap = applySrsRating(entry.en, rating);
       markRatedToday(entry.en, 1);
-      showFeedback(formatRatingHint(rating, srsSnap.next));
+      showFeedback(formatRatingHint(rating, srsSnap));
     } else {
       showFeedback(isFamiliar ? '巩固通过' : '将再次重现');
     }
@@ -1525,6 +1822,7 @@
       return;
     }
     removeCompletion();
+    state.fastKeptPending = false;
     if (u.isSpacer) {
       state.idx = u.idx;
       state.done = false;
@@ -1580,7 +1878,6 @@
     var en = entry.en || w.en;
     excludeWord(w, 'manual');
 
-    // Remove all occurrences of this word from current queue (including repeats)
     var removedSnapshots = [];
     for (var i = state.items.length - 1; i >= 0; i--) {
       if (state.items[i] && state.items[i].en === en) {
@@ -1588,7 +1885,6 @@
         state.items.splice(i, 1);
       }
     }
-    // Count how many removed items were strictly before current idx
     var beforeCount = 0;
     removedSnapshots.forEach(function (s) { if (s.index < state.idx) beforeCount++; });
     var prevIdx = state.idx;
@@ -1604,16 +1900,29 @@
 
     state.lastDeleted = {
       en: en,
+      fromCram: false,
       prevIdx: prevIdx,
       removedSnapshots: removedSnapshots
     };
     state.undo = { isDelete: true, en: en };
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     if (!state.done) saveSession();
     if (typeof global.haptic === 'function') global.haptic(14);
     showDeleteToast(en);
     render();
+  }
+
+  function deleteFromCram(en) {
+    var map = getWordMap();
+    var w = map[String(en || '').toLowerCase()];
+    if (!w) return;
+    excludeWord(w, 'cram_slash');
+    state.lastDeleted = { en: w.en, fromCram: true, removedSnapshots: [] };
+    if (typeof global.haptic === 'function') global.haptic(12);
+    showDeleteToast(w.en);
+    renderCram();
   }
 
   function undoLastDelete() {
@@ -1622,7 +1931,13 @@
     clearToast();
     if (!restoreWord(del.en)) return;
 
-    // Re-insert removed snapshots in ascending original index order
+    if (del.fromCram) {
+      state.lastDeleted = null;
+      showFeedback('已撤销斩词，恢复回列表');
+      renderCram();
+      return;
+    }
+
     var sorted = del.removedSnapshots.slice().sort(function (a, b) { return a.index - b.index; });
     sorted.forEach(function (snap) {
       var pos = Math.min(Math.max(0, snap.index), state.items.length);
@@ -1632,11 +1947,30 @@
     state.done = false;
     state.shown = false;
     state.initialSense = null;
+    state.fastKeptPending = false;
     state.lastDeleted = null;
     if (state.undo && state.undo.isDelete) state.undo = null;
     saveSession();
     showFeedback('已撤销删除，恢复至队列');
     render();
+  }
+
+  function chooseCramTab(tab) {
+    state.cramTab = tab;
+    state.cramRevealed = {};
+    renderCram();
+  }
+
+  function toggleCramMask() {
+    state.cramMaskCn = !state.cramMaskCn;
+    state.cramRevealed = {};
+    renderCram();
+  }
+
+  function toggleCramRow(en) {
+    if (!state.cramMaskCn) return;
+    state.cramRevealed[en] = !state.cramRevealed[en];
+    renderCram();
   }
 
   function onTrashSearch(val) {
@@ -1689,6 +2023,7 @@
       state.idx = 0;
       state.shown = false;
       state.initialSense = null;
+      state.fastKeptPending = false;
       state.undo = null;
       showFeedback('另一端已完成本轮 · 已同步最新进度');
     }
@@ -1697,6 +2032,8 @@
     if (view && view.style.display !== 'none') render();
     var trashView = document.getElementById('view-highfreq-trash');
     if (trashView && trashView.style.display !== 'none') renderTrash();
+    var cramView = document.getElementById('view-highfreq-cram');
+    if (cramView && cramView.style.display !== 'none') renderCram();
   }
 
   function handleKeydown(event) {
@@ -1706,16 +2043,8 @@
 
     var entry = state.items[state.idx];
     if (!entry) return false;
-    var flowMode = typeof global.getReciteFlowMode === 'function' ? global.getReciteFlowMode() : 'two_stage';
-    var isShown = (flowMode === 'direct_4tier') ? true : state.shown;
-    var isSpacer = !!entry.isSpacer;
-    var isLeech = !!(entry.isRepeat && (entry.repeatCount || 0) >= 4 && !entry.leechFinalTry);
+    var studyMode = loadSettings().studyMode;
 
-    if (event.key === 'Delete' || event.key === 'Backspace') {
-      event.preventDefault();
-      deleteCurrent();
-      return true;
-    }
     if (event.key === 'z' || event.key === 'Z') {
       event.preventDefault();
       undoLast();
@@ -1726,6 +2055,45 @@
       if (typeof global.playCardWordAudio === 'function') global.playCardWordAudio(entry.en);
       return true;
     }
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      deleteCurrent();
+      return true;
+    }
+
+    if (studyMode === 'fast_screen') {
+      if (state.fastKeptPending) {
+        if (event.code === 'Space' || event.key === 'Enter' || event.key === '1' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          confirmFastKeepNext();
+          return true;
+        }
+        return false;
+      }
+      if (event.code === 'Space' || event.key === 'Enter') {
+        event.preventDefault();
+        if (!state.shown) showCard('familiar');
+        else deleteCurrent();
+        return true;
+      }
+      if (event.key === '1' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        fastKeep();
+        return true;
+      }
+      if (event.key === '2' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        deleteCurrent();
+        return true;
+      }
+      return false;
+    }
+
+    var flowMode = typeof global.getReciteFlowMode === 'function' ? global.getReciteFlowMode() : 'two_stage';
+    var isShown = (flowMode === 'direct_4tier') ? true : state.shown;
+    var isSpacer = !!entry.isSpacer;
+    var isLeech = !!(entry.isRepeat && (entry.repeatCount || 0) >= 4 && !entry.leechFinalTry);
+
     if (isSpacer) {
       if (event.code === 'Space' || event.key === 'Enter' || event.key === '1' || event.key === '2' || event.key === '3' || event.key === '4') {
         event.preventDefault();
@@ -1774,11 +2142,15 @@
   global.HighFreqPool = {
     open: open,
     openTrash: openTrash,
-    backFromTrash: backFromTrash,
+    openCram: openCram,
+    backFromTrash: backFromSub,
+    backFromCram: backFromSub,
+    chooseStudyMode: chooseStudyMode,
     chooseFilter: chooseFilter,
     chooseLimit: chooseLimit,
     applyCustomLimit: applyCustomLimit,
     start: start,
+    startHardDrillNow: startHardDrillNow,
     startPracticeAll: startPracticeAll,
     startRepeat: startRepeat,
     startHardReinforcement: startHardReinforcement,
@@ -1786,12 +2158,18 @@
     resetSession: resetSession,
     showCard: showCard,
     onCardClick: onCardClick,
+    fastKeep: fastKeep,
+    confirmFastKeepNext: confirmFastKeepNext,
     rate: rate,
     passSpacer: passSpacer,
     leechAction: leechAction,
     undoLast: undoLast,
     deleteCurrent: deleteCurrent,
+    deleteFromCram: deleteFromCram,
     undoLastDelete: undoLastDelete,
+    chooseCramTab: chooseCramTab,
+    toggleCramMask: toggleCramMask,
+    toggleCramRow: toggleCramRow,
     onTrashSearch: onTrashSearch,
     restoreFromTrash: restoreFromTrash,
     restoreAll: restoreAll,
@@ -1800,6 +2178,7 @@
     handleKeydown: handleKeydown,
     render: render,
     renderTrash: renderTrash,
+    renderCram: renderCram,
     updateHomeEntryStats: updateHomeEntryStats,
     getSummaryCounts: getSummaryCounts
   };

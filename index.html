@@ -2541,10 +2541,95 @@
   html[data-theme="dark"] #view-highfreq .recite-rate-mastered { background:linear-gradient(145deg, rgba(14,116,144,.42), rgba(3,105,161,.32)); color:#7dd3fc; border-color:rgba(56,189,248,.32); }
   html[data-theme="dark"] #view-highfreq .recite-reveal-trigger { background:rgba(14,116,144,.32); color:#7dd3fc; border-color:rgba(56,189,248,.32); }
   html[data-theme="dark"] #view-highfreq .recite-rate-affirm { background:rgba(159,18,57,.36); color:#fda4af; border-color:rgba(244,63,94,.34); }
+  /* Battle progress bar, fast-screen mode, trap guard & cram sheet */
+  .hf-battle-card {
+    padding:11px 13px; border-radius:14px; background:rgba(255,255,255,.78);
+    border:1px solid rgba(15,23,42,.08); margin:8px 0 12px;
+  }
+  .hf-battle-head { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:700; color:#475569; margin-bottom:7px; }
+  .hf-battle-head strong { color:#059669; font-weight:800; }
+  .hf-battle-bar {
+    height:9px; border-radius:999px; background:rgba(15,23,42,.07);
+    overflow:hidden; display:flex; gap:1px;
+  }
+  .hf-battle-bar i { display:block; height:100%; transition:width 260ms ease; }
+  .hf-battle-bar .is-cleared { background:#10b981; }
+  .hf-battle-bar .is-review { background:#0ea5e9; }
+  .hf-battle-bar .is-hard { background:#ef4444; }
+  .hf-battle-bar .is-fresh { background:#cbd5e1; }
+  .hf-battle-legend { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:7px; font-size:11px; font-weight:600; color:#64748b; }
+  .hf-battle-legend span { display:inline-flex; align-items:center; gap:4px; }
+  .hf-battle-legend b { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .hf-battle-legend .dot-cleared { background:#10b981; }
+  .hf-battle-legend .dot-hard { background:#ef4444; }
+  .hf-battle-legend .dot-review { background:#0ea5e9; }
+  .hf-battle-legend .dot-fresh { background:#94a3b8; }
+  .hf-mode-switch { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 10px; }
+  .hf-mode-btn {
+    display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;
+    border-radius:13px; border:1.5px solid rgba(15,23,42,.1); background:rgba(255,255,255,.78);
+    color:var(--ink,#1d1d1f); cursor:pointer; text-align:left; transition:all 150ms ease;
+  }
+  .hf-mode-title { display:inline-flex; align-items:center; gap:5px; font-size:13.5px; font-weight:800; }
+  .hf-mode-btn small { font-size:11px; color:#64748b; line-height:1.3; }
+  .hf-mode-btn.active { border-color:#057a9d; background:rgba(5,122,157,.09); color:#0369a1; box-shadow:0 3px 10px rgba(5,122,157,.14); }
+  .hf-mode-btn.active small { color:#0369a1; opacity:.86; }
+  .hf-filter-chip.is-hard:not(.active) { border-color:rgba(220,38,38,.36); color:#dc2626; background:linear-gradient(135deg,#fef2f2,#fff1f2); }
+  .hf-filter-chip.is-hard.active { background:#dc2626; border-color:#dc2626; box-shadow:0 3px 10px rgba(220,38,38,.25); }
+  .hf-limit-grid-5 { grid-template-columns:repeat(5, 1fr) !important; }
+  .hf-bottom-tools { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(15,23,42,.08); }
+  .hf-cram-entry-count { font-size:12px; font-weight:700; color:#057a9d; }
+  .hf-trap-guard {
+    display:flex; align-items:center; gap:7px; padding:8px 11px; border-radius:11px;
+    font-size:12px; font-weight:700; margin:0 0 8px; line-height:1.35;
+  }
+  .hf-trap-guard.is-danger { background:#fef2f2; border:1px solid rgba(220,38,38,.28); color:#b91c1c; }
+  .hf-trap-guard.is-warn { background:#fffbeb; border:1px solid rgba(217,119,6,.3); color:#b45309; }
+  #view-highfreq .hf-fast-rate-bar { grid-template-columns:1fr 1fr; gap:8px; }
+  #view-highfreq .hf-fast-btn { min-height:54px !important; }
+  .hf-cram-tabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:6px 0 10px; }
+  .hf-cram-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .hf-cram-mask-btn {
+    flex:1 1 auto; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:9px 12px; border-radius:10px; border:1px solid rgba(15,23,42,.12);
+    background:rgba(255,255,255,.84); color:var(--ink,#1d1d1f); font-size:12.5px; font-weight:700; cursor:pointer;
+  }
+  .hf-cram-mask-btn.active { border-color:#057a9d; background:rgba(5,122,157,.1); color:#0369a1; }
+  .hf-cram-row {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:11px 13px; border-radius:13px; background:rgba(255,255,255,.88);
+    border:1px solid rgba(15,23,42,.08); cursor:pointer;
+  }
+  .hf-cram-main { min-width:0; flex:1 1 auto; }
+  .hf-cram-cn { font-size:13px; color:#334155; line-height:1.45; margin-top:4px; transition:filter 140ms ease, opacity 140ms ease; }
+  .hf-cram-cn.is-masked { filter:blur(6px); opacity:.32; user-select:none; }
+  .hf-cram-actions { display:inline-flex; align-items:center; gap:6px; flex:none; }
+  .hf-cram-icon-btn {
+    width:32px; height:32px; border-radius:9px; border:1px solid rgba(5,122,157,.18);
+    background:rgba(240,249,255,.9); color:#057a9d; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .hf-cram-slash-btn {
+    height:32px; padding:0 10px; border-radius:9px; border:1px solid rgba(5,150,105,.28);
+    background:#ecfdf5; color:#047857; font-size:12px; font-weight:800; cursor:pointer;
+  }
+  html[data-theme="dark"] .hf-battle-card,
+  html[data-theme="dark"] .hf-mode-btn,
+  html[data-theme="dark"] .hf-cram-mask-btn,
+  html[data-theme="dark"] .hf-cram-row { background:rgba(30,41,59,.84); border-color:rgba(148,163,184,.2); color:#e2e8f0; }
+  html[data-theme="dark"] .hf-battle-head, html[data-theme="dark"] .hf-battle-legend, html[data-theme="dark"] .hf-mode-btn small { color:#94a3b8; }
+  html[data-theme="dark"] .hf-battle-bar { background:rgba(148,163,184,.16); }
+  html[data-theme="dark"] .hf-mode-btn.active { border-color:#38bdf8; background:rgba(14,116,144,.28); color:#7dd3fc; }
+  html[data-theme="dark"] .hf-mode-btn.active small { color:#bae6fd; }
+  html[data-theme="dark"] .hf-filter-chip.is-hard:not(.active) { background:rgba(127,29,29,.34); border-color:rgba(248,113,113,.38); color:#fca5a5; }
+  html[data-theme="dark"] .hf-trap-guard.is-danger { background:rgba(127,29,29,.34); border-color:rgba(248,113,113,.36); color:#fca5a5; }
+  html[data-theme="dark"] .hf-trap-guard.is-warn { background:rgba(120,53,15,.34); border-color:rgba(251,191,36,.36); color:#fde68a; }
+  html[data-theme="dark"] .hf-cram-cn { color:#cbd5e1; }
+  html[data-theme="dark"] .hf-cram-icon-btn { background:rgba(56,189,248,.14); border-color:rgba(56,189,248,.28); color:#7dd3fc; }
+  html[data-theme="dark"] .hf-cram-slash-btn { background:rgba(6,78,59,.36); border-color:rgba(52,211,153,.34); color:#6ee7b7; }
 </style>
-<link rel="stylesheet" href="desktop-layout.css?v=2.4.3">
-<link rel="stylesheet" href="theme.css?v=2.4.3">
-<script src="theme-core.js?v=2.4.3"></script>
+<link rel="stylesheet" href="desktop-layout.css?v=2.4.4">
+<link rel="stylesheet" href="theme.css?v=2.4.4">
+<script src="theme-core.js?v=2.4.4"></script>
 </head>
 <body>
 <div class="update-banner" id="updateBanner" role="status" aria-live="polite" aria-atomic="true" onclick="checkForAppUpdate()">正在检查应用更新…</div>
@@ -2755,6 +2840,15 @@
   </div>
   <div class="app-page-head"><div><h1>已移出真题高频队列</h1><p>点“恢复”可立即放回真题高频 560 词池，保留原学习记录。</p></div></div>
   <div id="highFreqTrashContainer"></div>
+</div>
+
+<div id="view-highfreq-cram" class="app-page" style="display:none;">
+  <div class="nav-bar">
+    <button class="nav-back" aria-label="返回真题高频" onclick="HighFreqPool.backFromCram()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></button>
+    <span class="nav-title">硬骨头速览表</span>
+  </div>
+  <div class="app-page-head"><div><h1>考前硬骨头速览</h1><p>遮住中文自测，点单行偷看释义，彻底记住可直接点右侧「斩」。</p></div></div>
+  <div id="highFreqCramContainer"></div>
 </div>
 
 <!-- ═══════════ UNIT SELECTOR ═══════════ -->
@@ -3097,17 +3191,17 @@
 </div>
 <div id="sprintPrintZone" style="display:none;"></div>
 
-<script src="review-core.js?v=2.4.3"></script>
-<script src="sprint-vocab-data.js?v=2.4.3"></script>
-<script src="highfreq-vocab-data.js?v=2.4.3"></script>
-<script src="highfreq-pool.js?v=2.4.3"></script>
-<script src="sync-core.js?v=2.4.3"></script>
-<script src="focus-core.js?v=2.4.3"></script>
-<script src="study-copy.js?v=2.4.3"></script>
-<script src="word-network.js?v=2.4.3"></script>
-<script src="sprint-export.js?v=2.4.3"></script>
-<script src="audio-cache.js?v=2.4.3"></script>
-<script src="ui-motion.js?v=2.4.3"></script>
+<script src="review-core.js?v=2.4.4"></script>
+<script src="sprint-vocab-data.js?v=2.4.4"></script>
+<script src="highfreq-vocab-data.js?v=2.4.4"></script>
+<script src="highfreq-pool.js?v=2.4.4"></script>
+<script src="sync-core.js?v=2.4.4"></script>
+<script src="focus-core.js?v=2.4.4"></script>
+<script src="study-copy.js?v=2.4.4"></script>
+<script src="word-network.js?v=2.4.4"></script>
+<script src="sprint-export.js?v=2.4.4"></script>
+<script src="audio-cache.js?v=2.4.4"></script>
+<script src="ui-motion.js?v=2.4.4"></script>
 <script>
 window.onerror = function(msg, url, line, col, err) {
   try { console.error('App error:', msg, line, col, err); } catch(e) {}
@@ -3192,8 +3286,8 @@ function loadHB(cb) {
 }
 var AUDIO_MAP = {"0": [0, 0], "1": [1, 0], "2": [2, 0], "3": [3, 0], "4": [4, 0], "5": [5, 0], "6": [6, 0], "7": [7, 0], "8": [8, 0], "9": [9, 0], "10": [10, 0], "11": [11, 0], "12": [12, 0], "13": [13, 0], "14": [14, 0], "15": [15, 0], "16": [16, 0], "17": [17, 0], "18": [18, 0], "19": [19, 0], "20": [20, 0], "21": [21, 0], "22": [22, 0], "23": [23, 0], "24": [24, 0], "25": [25, 0], "26": [26, 0], "27": [27, 0], "28": [28, 0], "29": [29, 0], "30": [30, 0], "31": [31, 0], "32": [32, 0], "33": [33, 0], "34": [34, 0], "35": [35, 0], "36": [36, 0], "37": [37, 0], "38": [38, 0], "39": [39, 0], "40": [40, 0], "41": [41, 0], "42": [42, 0], "43": [43, 0], "44": [44, 0], "45": [45, 0], "46": [46, 0], "47": [47, 0], "48": [48, 0], "49": [49, 0], "50": [50, 0], "51": [51, 0], "52": [52, 0], "53": [53, 0], "54": [54, 0], "55": [55, 0]};
 var HAS_VOCAB_AUDIO = true;
-var APP_BUILD_ID = "2.4.3";
-var BUILD_TS = 1797053300;
+var APP_BUILD_ID = "2.4.4";
+var BUILD_TS = 1797082400;
 var UNIT_SIZE = 30;
 var GROUP_SIZE = 10;
 
@@ -3632,6 +3726,7 @@ function restoreAppViewFromHistory(state) {
   if (target === 'home') refreshHomeDynamicUI();
   else if (target === 'highfreq' && typeof HighFreqPool !== 'undefined') HighFreqPool.render();
   else if (target === 'highfreq-trash' && typeof HighFreqPool !== 'undefined') HighFreqPool.renderTrash();
+  else if (target === 'highfreq-cram' && typeof HighFreqPool !== 'undefined') HighFreqPool.renderCram();
 }
 
 function syncAppTabIndicator(nav, tab) {
@@ -8522,6 +8617,7 @@ function refreshVisibleAppAfterSync(detail) {
       }
       else if (activeViewName === 'highfreq' && typeof HighFreqPool !== 'undefined') HighFreqPool.onSyncApplied();
       else if (activeViewName === 'highfreq-trash' && typeof HighFreqPool !== 'undefined') HighFreqPool.onSyncApplied();
+      else if (activeViewName === 'highfreq-cram' && typeof HighFreqPool !== 'undefined') HighFreqPool.onSyncApplied();
     }
     if (detail && detail.reason === 'manual_btn') {
       showScheduleFeedback('已合并三端最新记录');
@@ -10077,7 +10173,7 @@ function showMorningLoading() {
 
 function hideAllViews(options) {
   var opts = options || {};
-  var views = ['view-home', 'view-library', 'view-review', 'view-excluded-review', 'view-today-recite', 'view-highfreq', 'view-highfreq-trash', 'view-units', 'view-groups', 'view-morning-loading', 'view-morning-error', 'view-morning-home', 'view-morning-queue', 'view-morning-player', 'view-morning-summary', 'view-morning-review', 'view-progress', 'view-focus'];
+  var views = ['view-home', 'view-library', 'view-review', 'view-excluded-review', 'view-today-recite', 'view-highfreq', 'view-highfreq-trash', 'view-highfreq-cram', 'view-units', 'view-groups', 'view-morning-loading', 'view-morning-error', 'view-morning-home', 'view-morning-queue', 'view-morning-player', 'view-morning-summary', 'view-morning-review', 'view-progress', 'view-focus'];
   for (var i = 0; i < views.length; i++) {
     var el = document.getElementById(views[i]);
     if (el) { el.style.display = 'none'; el.scrollTop = 0; }
